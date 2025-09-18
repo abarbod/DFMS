@@ -1,0 +1,3181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Date Factory Management System (DFMS)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.3.8/vue.global.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue-router/4.2.5/vue-router.global.min.js"></script>
+    <style>
+        :root {
+            --color-primary: #8B4513;
+            --color-secondary: #D2691E;
+            --color-accent: #DEB887;
+        }
+        .rtl { direction: rtl; }
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.3s; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+        .slide-enter-active, .slide-leave-active { transition: transform 0.3s; }
+        .slide-enter-from { transform: translateX(-100%); }
+        .slide-leave-to { transform: translateX(100%); }
+        .bg-primary { background-color: var(--color-primary); }
+        .text-primary { color: var(--color-primary); }
+        .border-primary { border-color: var(--color-primary); }
+        .bg-secondary { background-color: var(--color-secondary); }
+        .text-secondary { color: var(--color-secondary); }
+        .hover\:bg-opacity-90:hover { background-color: rgba(139, 69, 19, 0.9); }
+        .hover\:text-primary-dark:hover { color: #654321; }
+        .focus\:ring-primary:focus { --tw-ring-color: var(--color-primary); }
+        
+        /* Loading spinner animation */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        /* Fallback styles if Tailwind doesn't load */
+        .fallback-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-color: #f3f4f6;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .fallback-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div id="app">
+        <div class="fallback-container flex items-center justify-center min-h-screen">
+            <div class="fallback-card text-center">
+                <div style="width: 48px; height: 48px; border: 3px solid #e5e7eb; border-top: 3px solid #3b82f6; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px;"></div>
+                <h2 style="font-size: 1.25rem; font-weight: bold; color: var(--color-primary); margin-bottom: 8px;">
+                    <i class="fas fa-seedling" style="margin-right: 8px;"></i>
+                    Date Factory Management System
+                </h2>
+                <p style="color: #6b7280;">Loading application...</p>
+                <div id="loading-status" style="margin-top: 16px; font-size: 0.875rem; color: #9ca3af;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Loading status updates
+        function updateStatus(message) {
+            const statusEl = document.getElementById('loading-status');
+            if (statusEl) {
+                statusEl.textContent = message;
+            }
+            console.log('Status:', message);
+        }
+        
+        // Multiple attempts to load Vue with different timing
+        function initializeApp() {
+            updateStatus('Checking dependencies...');
+            
+            // Check if Vue is available
+            if (typeof Vue === 'undefined') {
+                updateStatus('Loading Vue.js...');
+                setTimeout(initializeApp, 500);
+                return;
+            }
+            
+            if (typeof VueRouter === 'undefined') {
+                updateStatus('Loading Vue Router...');
+                setTimeout(initializeApp, 500);
+                return;
+            }
+            
+            updateStatus('Initializing application...');
+            
+            try {
+                const { createApp, ref, reactive, computed, onMounted } = Vue;
+                const { createRouter, createWebHashHistory } = VueRouter;
+
+        // Translation system
+        const translations = {
+            en: {
+                // Navigation
+                dashboard: 'Dashboard',
+                receiving: 'Receiving',
+                manufacturing: 'Manufacturing',
+                inventory: 'Inventory',
+                quality: 'Quality Control',
+                sales: 'Sales',
+                pos: 'Point of Sale',
+                reports: 'Reports',
+                settings: 'Settings',
+                
+                // Dashboard
+                dailyProduction: 'Daily Production',
+                inventoryValue: 'Inventory Value',
+                pendingOrders: 'Pending Orders',
+                qualityIssues: 'Quality Issues',
+                recentActivity: 'Recent Activity',
+                
+                // Common
+                add: 'Add',
+                edit: 'Edit',
+                delete: 'Delete',
+                save: 'Save',
+                cancel: 'Cancel',
+                search: 'Search',
+                filter: 'Filter',
+                export: 'Export',
+                print: 'Print',
+                
+                // Inventory
+                rawMaterials: 'Raw Materials',
+                finishedGoods: 'Finished Goods',
+                packaging: 'Packaging Materials',
+                wasteRejects: 'Waste/Rejects',
+                batchNumber: 'Batch Number',
+                expiryDate: 'Expiry Date',
+                quantity: 'Quantity',
+                
+                // Manufacturing
+                workOrders: 'Work Orders',
+                tollProcessing: 'Toll Processing',
+                ownedDates: 'Owned Dates',
+                sorting: 'Sorting',
+                grading: 'Grading',
+                packaging: 'Packaging',
+                
+                // Quality
+                moistureTest: 'Moisture Test',
+                infestationCheck: 'Infestation Check',
+                impuritiesTest: 'Impurities Test',
+                passed: 'Passed',
+                failed: 'Failed',
+                
+                // Sales
+                newSale: 'New Sale',
+                customerName: 'Customer Name',
+                totalAmount: 'Total Amount',
+                paymentMethod: 'Payment Method',
+                cash: 'Cash',
+                card: 'Card',
+                
+                // Warehouses
+                whRawReceiving: 'Raw Material Receiving',
+                whProcessing: 'Processing WIP',
+                whPackaging: 'Packaging Materials',
+                whFinishedGoods: 'Finished Goods',
+                whRejections: 'Rejections/Waste',
+                whConsignment: 'Consignment'
+            },
+            ar: {
+                // Navigation
+                dashboard: 'لوحة التحكم',
+                receiving: 'الاستلام',
+                manufacturing: 'التصنيع',
+                inventory: 'المخزون',
+                quality: 'مراقبة الجودة',
+                sales: 'المبيعات',
+                pos: 'نقطة البيع',
+                reports: 'التقارير',
+                settings: 'الإعدادات',
+                
+                // Dashboard
+                dailyProduction: 'الإنتاج اليومي',
+                inventoryValue: 'قيمة المخزون',
+                pendingOrders: 'الطلبات المعلقة',
+                qualityIssues: 'مشاكل الجودة',
+                recentActivity: 'النشاط الحديث',
+                
+                // Common
+                add: 'إضافة',
+                edit: 'تعديل',
+                delete: 'حذف',
+                save: 'حفظ',
+                cancel: 'إلغاء',
+                search: 'بحث',
+                filter: 'فلترة',
+                export: 'تصدير',
+                print: 'طباعة',
+                
+                // Inventory
+                rawMaterials: 'المواد الخام',
+                finishedGoods: 'المنتجات النهائية',
+                packaging: 'مواد التعبئة',
+                wasteRejects: 'النفايات/المرفوض',
+                batchNumber: 'رقم الدفعة',
+                expiryDate: 'تاريخ الانتهاء',
+                quantity: 'الكمية',
+                
+                // Manufacturing
+                workOrders: 'أوامر العمل',
+                tollProcessing: 'تجهيز خارجي',
+                ownedDates: 'تمور مملوكة',
+                sorting: 'الفرز',
+                grading: 'التدريج',
+                packaging: 'التعبئة',
+                
+                // Quality
+                moistureTest: 'اختبار الرطوبة',
+                infestationCheck: 'فحص الآفات',
+                impuritiesTest: 'اختبار الشوائب',
+                passed: 'نجح',
+                failed: 'فشل',
+                
+                // Sales
+                newSale: 'بيع جديد',
+                customerName: 'اسم العميل',
+                totalAmount: 'المبلغ الإجمالي',
+                paymentMethod: 'طريقة الدفع',
+                cash: 'نقدي',
+                card: 'بطاقة',
+                
+                // Warehouses
+                whRawReceiving: 'استلام المواد الخام',
+                whProcessing: 'قيد التشغيل',
+                whPackaging: 'مواد التعبئة',
+                whFinishedGoods: 'المنتجات النهائية',
+                whRejections: 'المرفوضات/النفايات',
+                whConsignment: 'الأمانة'
+            }
+        };
+
+        // Global store
+        const store = reactive({
+            language: 'en',
+            user: {
+                name: 'Ahmed Al-Rashid',
+                role: 'Factory Manager',
+                avatar: '/api/placeholder/32/32'
+            },
+            stats: {
+                dailyProduction: 2450,
+                inventoryValue: 485600,
+                pendingOrders: 12,
+                qualityIssues: 3
+            },
+            inventory: [
+                { id: 1, name: 'Medjool Dates - Grade A', batch: 'MDJ-2025-001', warehouse: 'WH-FG', quantity: 1250, unit: 'kg', expiry: '2025-12-15', value: 45000 },
+                { id: 2, name: 'Ajwa Dates - Premium', batch: 'AJW-2025-003', warehouse: 'WH-FG', quantity: 890, unit: 'kg', expiry: '2026-01-20', value: 62300 },
+                { id: 3, name: 'Raw Dates - Mixed', batch: 'RAW-2025-045', warehouse: 'WH-Raw-Receiving', quantity: 3200, unit: 'kg', expiry: '2025-10-30', value: 19200 },
+                { id: 4, name: 'Cardboard Boxes - 1kg', batch: 'PKG-2025-012', warehouse: 'WH-Packaging', quantity: 5000, unit: 'pcs', expiry: null, value: 7500 }
+            ],
+            workOrders: [
+                { id: 'WO-2025-001', type: 'Toll Processing', customer: 'Al-Nakhla Trading', status: 'In Progress', quantity: 500, progress: 75 },
+                { id: 'WO-2025-002', type: 'Owned Production', customer: null, status: 'Pending', quantity: 1200, progress: 0 },
+                { id: 'WO-2025-003', type: 'Toll Processing', customer: 'Desert Gold Co.', status: 'Completed', quantity: 800, progress: 100 }
+            ],
+            qualityTests: [
+                { id: 1, batch: 'MDJ-2025-001', test: 'Moisture Test', result: 'Passed', value: '18.5%', date: '2025-09-18' },
+                { id: 2, batch: 'AJW-2025-003', test: 'Infestation Check', result: 'Passed', value: 'Clean', date: '2025-09-17' },
+                { id: 3, batch: 'RAW-2025-045', test: 'Impurities Test', result: 'Failed', value: '3.2%', date: '2025-09-18' }
+            ],
+            sales: [
+                { id: 'INV-2025-001', customer: 'Riyadh Supermarket', amount: 12500, date: '2025-09-18', status: 'Paid' },
+                { id: 'INV-2025-002', customer: 'Al-Othaim Markets', amount: 8750, date: '2025-09-18', status: 'Pending' },
+                { id: 'INV-2025-003', customer: 'Lulu Hypermarket', amount: 23400, date: '2025-09-17', status: 'Paid' }
+            ]
+        });
+
+        // Translation helper
+        const t = (key) => translations[store.language][key] || key;
+
+        // Components
+        const Sidebar = {
+            props: ['sidebarOpen'],
+            template: `
+                <div class="w-64 bg-primary text-white h-screen fixed left-0 top-0 z-30 transform transition-transform duration-300" 
+                     :class="{'translate-x-0': sidebarOpen, '-translate-x-full': !sidebarOpen}">
+                    <div class="p-4 border-b border-secondary">
+                        <h1 class="text-xl font-bold">DFMS</h1>
+                        <p class="text-sm opacity-75">Date Factory Management</p>
+                    </div>
+                    <nav class="p-4">
+                        <div class="space-y-2">
+                            <router-link v-for="item in menuItems" :key="item.path" :to="item.path"
+                                class="flex items-center px-3 py-2 rounded-lg hover:bg-secondary transition-colors"
+                                :class="{'bg-secondary': $route.path === item.path}">
+                                <i :class="item.icon" class="mr-3"></i>
+                                {{ t(item.label) }}
+                            </router-link>
+                        </div>
+                    </nav>
+                </div>
+            `,
+            setup() {
+                const menuItems = [
+                    { path: '/', label: 'dashboard', icon: 'fas fa-tachometer-alt' },
+                    { path: '/receiving', label: 'receiving', icon: 'fas fa-truck-loading' },
+                    { path: '/manufacturing', label: 'manufacturing', icon: 'fas fa-cogs' },
+                    { path: '/inventory', label: 'inventory', icon: 'fas fa-boxes' },
+                    { path: '/quality', label: 'quality', icon: 'fas fa-check-circle' },
+                    { path: '/sales', label: 'sales', icon: 'fas fa-shopping-cart' },
+                    { path: '/pos', label: 'pos', icon: 'fas fa-cash-register' },
+                    { path: '/reports', label: 'reports', icon: 'fas fa-chart-bar' },
+                    { path: '/settings', label: 'settings', icon: 'fas fa-cog' }
+                ];
+
+                return { menuItems, t };
+            }
+        };
+
+        const Header = {
+            props: ['sidebarOpen', 'toggleSidebar', 'toggleLanguage'],
+            template: `
+                <header class="bg-white shadow-sm border-b px-4 py-3 transition-all duration-300" 
+                        :style="{'margin-left': sidebarOpen ? '256px' : '0px'}">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <button @click="toggleSidebar" class="mr-4">
+                                <i class="fas fa-bars"></i>
+                            </button>
+                            <h2 class="text-xl font-semibold text-gray-800">{{ currentPageTitle }}</h2>
+                        </div>
+                        <div class="flex items-center space-x-4" :class="{'space-x-reverse': store.language === 'ar'}">
+                            <button @click="toggleLanguage" 
+                                class="px-3 py-1 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+                                {{ store.language === 'en' ? 'العربية' : 'English' }}
+                            </button>
+                            <div class="flex items-center space-x-2" :class="{'space-x-reverse': store.language === 'ar'}">
+                                <div class="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center">
+                                    <i class="fas fa-user text-gray-600"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium">{{ store.user.name }}</p>
+                                    <p class="text-xs text-gray-500">{{ store.user.role }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+            `,
+            setup() {
+                const route = VueRouter.useRoute();
+                const currentPageTitle = computed(() => {
+                    const titles = {
+                        '/': 'dashboard',
+                        '/receiving': 'receiving',
+                        '/manufacturing': 'manufacturing',
+                        '/inventory': 'inventory',
+                        '/quality': 'quality',
+                        '/sales': 'sales',
+                        '/pos': 'pos',
+                        '/reports': 'reports',
+                        '/settings': 'settings'
+                    };
+                    return t(titles[route.path] || 'dashboard');
+                });
+
+                return { store, currentPageTitle, t };
+            }
+        };
+
+        const Dashboard = {
+            template: `
+                <div class="p-6">
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">{{ t('dailyProduction') }}</p>
+                                    <p class="text-2xl font-bold text-green-600">{{ store.stats.dailyProduction }} kg</p>
+                                </div>
+                                <i class="fas fa-industry text-3xl text-green-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">{{ t('inventoryValue') }}</p>
+                                    <p class="text-2xl font-bold text-blue-600">{{ formatCurrency(store.stats.inventoryValue) }}</p>
+                                </div>
+                                <i class="fas fa-boxes text-3xl text-blue-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">{{ t('pendingOrders') }}</p>
+                                    <p class="text-2xl font-bold text-yellow-600">{{ store.stats.pendingOrders }}</p>
+                                </div>
+                                <i class="fas fa-clock text-3xl text-yellow-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">{{ t('qualityIssues') }}</p>
+                                    <p class="text-2xl font-bold text-red-600">{{ store.stats.qualityIssues }}</p>
+                                </div>
+                                <i class="fas fa-exclamation-triangle text-3xl text-red-600"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts and Activity -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-lg font-semibold mb-4">Production Trend</h3>
+                            <div class="h-64 bg-gray-100 rounded flex items-center justify-center">
+                                <p class="text-gray-500">Production Chart</p>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-lg font-semibold mb-4">{{ t('recentActivity') }}</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center space-x-3 p-3 bg-gray-50 rounded">
+                                    <i class="fas fa-truck text-blue-600"></i>
+                                    <div>
+                                        <p class="text-sm font-medium">New batch received</p>
+                                        <p class="text-xs text-gray-500">RAW-2025-045 - 500kg</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-3 p-3 bg-gray-50 rounded">
+                                    <i class="fas fa-cog text-green-600"></i>
+                                    <div>
+                                        <p class="text-sm font-medium">Work order completed</p>
+                                        <p class="text-xs text-gray-500">WO-2025-003 - Desert Gold Co.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-3 p-3 bg-gray-50 rounded">
+                                    <i class="fas fa-check-circle text-green-600"></i>
+                                    <div>
+                                        <p class="text-sm font-medium">Quality test passed</p>
+                                        <p class="text-xs text-gray-500">MDJ-2025-001 - Moisture test</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- New Work Order Modal -->
+                    <div v-if="showNewWorkOrderModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div class="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-xl font-bold">Create New Work Order</h3>
+                                <button @click="showNewWorkOrderModal = false" class="text-gray-500 hover:text-gray-700">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            
+                            <form @submit.prevent="createWorkOrder" class="space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm font-medium mb-2">Order Type</label>
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <label class="flex items-center p-4 border rounded-lg cursor-pointer"
+                                                   :class="newWorkOrder.type === 'toll' ? 'border-primary bg-primary bg-opacity-10' : 'border-gray-300'">
+                                                <input type="radio" v-model="newWorkOrder.type" value="toll" class="mr-3">
+                                                <div>
+                                                    <p class="font-medium">{{ t('tollProcessing') }}</p>
+                                                    <p class="text-sm text-gray-600">Customer provides dates</p>
+                                                </div>
+                                            </label>
+                                            <label class="flex items-center p-4 border rounded-lg cursor-pointer"
+                                                   :class="newWorkOrder.type === 'owned' ? 'border-primary bg-primary bg-opacity-10' : 'border-gray-300'">
+                                                <input type="radio" v-model="newWorkOrder.type" value="owned" class="mr-3">
+                                                <div>
+                                                    <p class="font-medium">{{ t('ownedDates') }}</p>
+                                                    <p class="text-sm text-gray-600">Factory owned production</p>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div v-if="newWorkOrder.type === 'toll'">
+                                        <label class="block text-sm font-medium mb-2">Customer</label>
+                                        <select v-model="newWorkOrder.customer" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                            <option value="">Select Customer</option>
+                                            <option value="Al-Nakhla Trading">Al-Nakhla Trading</option>
+                                            <option value="Desert Gold Co.">Desert Gold Co.</option>
+                                            <option value="Premium Dates Ltd.">Premium Dates Ltd.</option>
+                                            <option value="Saudi Export House">Saudi Export House</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Date Variety</label>
+                                        <select v-model="newWorkOrder.variety" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                            <option value="">Select Variety</option>
+                                            <option value="Medjool">Medjool</option>
+                                            <option value="Ajwa">Ajwa</option>
+                                            <option value="Zahidi">Zahidi</option>
+                                            <option value="Deglet Nour">Deglet Nour</option>
+                                            <option value="Barhi">Barhi</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Input Quantity (kg)</label>
+                                        <input type="number" v-model="newWorkOrder.quantity" min="1" step="1" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Target Grade</label>
+                                        <select v-model="newWorkOrder.targetGrade" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                            <option value="">Select Grade</option>
+                                            <option value="Premium">Premium</option>
+                                            <option value="Grade A">Grade A</option>
+                                            <option value="Grade B">Grade B</option>
+                                            <option value="Mixed Grades">Mixed Grades</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Packaging Type</label>
+                                        <select v-model="newWorkOrder.packaging" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                            <option value="">Select Packaging</option>
+                                            <option value="1kg Boxes">1kg Boxes</option>
+                                            <option value="500g Boxes">500g Boxes</option>
+                                            <option value="5kg Bulk">5kg Bulk Bags</option>
+                                            <option value="10kg Bulk">10kg Bulk Bags</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Priority</label>
+                                        <select v-model="newWorkOrder.priority" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                            <option value="Normal">Normal</option>
+                                            <option value="High">High</option>
+                                            <option value="Urgent">Urgent</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Expected Delivery</label>
+                                        <input type="date" v-model="newWorkOrder.deliveryDate" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Special Instructions</label>
+                                    <textarea v-model="newWorkOrder.instructions" rows="3" 
+                                              class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                              placeholder="Processing specifications, quality requirements, etc."></textarea>
+                                </div>
+                                
+                                <div class="flex justify-end space-x-4 pt-4">
+                                    <button type="button" @click="showNewWorkOrderModal = false" 
+                                            class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                                        Cancel
+                                    </button>
+                                    <button type="submit" 
+                                            class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                        Create Work Order
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Work Order Details Modal -->
+                    <div v-if="showWorkOrderModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div class="bg-white rounded-lg p-6 max-w-4xl w-full mx-4 max-h-screen overflow-y-auto">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-xl font-bold">Work Order Details - {{ selectedWorkOrder?.id }}</h3>
+                                <button @click="showWorkOrderModal = false" class="text-gray-500 hover:text-gray-700">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            
+                            <div v-if="selectedWorkOrder" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                <!-- Order Information -->
+                                <div class="lg:col-span-2 space-y-6">
+                                    <div class="bg-gray-50 p-4 rounded-lg">
+                                        <h4 class="font-semibold mb-3">Order Information</h4>
+                                        <div class="grid grid-cols-2 gap-4 text-sm">
+                                            <div><strong>Type:</strong> {{ selectedWorkOrder.type }}</div>
+                                            <div><strong>Status:</strong> 
+                                                <span :class="getStatusBadge(selectedWorkOrder.status)" class="px-2 py-1 rounded-full">
+                                                    {{ selectedWorkOrder.status }}
+                                                </span>
+                                            </div>
+                                            <div v-if="selectedWorkOrder.customer">
+                                                <strong>Customer:</strong> {{ selectedWorkOrder.customer }}
+                                            </div>
+                                            <div><strong>Quantity:</strong> {{ selectedWorkOrder.quantity }} kg</div>
+                                            <div v-if="selectedWorkOrder.variety">
+                                                <strong>Variety:</strong> {{ selectedWorkOrder.variety }}
+                                            </div>
+                                            <div v-if="selectedWorkOrder.grade">
+                                                <strong>Target Grade:</strong> {{ selectedWorkOrder.grade }}
+                                            </div>
+                                            <div v-if="selectedWorkOrder.packaging">
+                                                <strong>Packaging:</strong> {{ selectedWorkOrder.packaging }}
+                                            </div>
+                                            <div v-if="selectedWorkOrder.priority">
+                                                <strong>Priority:</strong> {{ selectedWorkOrder.priority }}
+                                            </div>
+                                        </div>
+                                        <div v-if="selectedWorkOrder.instructions" class="mt-3">
+                                            <strong>Instructions:</strong>
+                                            <p class="text-gray-600 mt-1">{{ selectedWorkOrder.instructions }}</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Process Steps -->
+                                    <div class="bg-white border rounded-lg p-4">
+                                        <h4 class="font-semibold mb-3">Process Steps</h4>
+                                        <div class="space-y-3">
+                                            <div v-for="(step, index) in processSteps" :key="index" 
+                                                 class="flex items-center p-3 rounded-lg"
+                                                 :class="getStepStatus(step.id, selectedWorkOrder.progress)">
+                                                <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center mr-3"
+                                                     :class="getStepIconClass(step.id, selectedWorkOrder.progress)">
+                                                    <i :class="step.icon" class="text-sm"></i>
+                                                </div>
+                                                <div class="flex-1">
+                                                    <div class="font-medium">{{ step.name }}</div>
+                                                    <div class="text-sm text-gray-600">{{ step.description }}</div>
+                                                </div>
+                                                <div class="text-sm font-medium">
+                                                    {{ getStepStatusText(step.id, selectedWorkOrder.progress) }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Progress & Actions -->
+                                <div class="space-y-6">
+                                    <div class="bg-blue-50 p-4 rounded-lg">
+                                        <h4 class="font-semibold mb-3">Progress</h4>
+                                        <div class="text-center mb-3">
+                                            <div class="text-3xl font-bold text-blue-600">{{ selectedWorkOrder.progress }}%</div>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-3 mb-3">
+                                            <div class="bg-blue-600 h-3 rounded-full transition-all duration-300" 
+                                                 :style="{width: selectedWorkOrder.progress + '%'}"></div>
+                                        </div>
+                                        <div class="text-sm text-gray-600 text-center">
+                                            {{ getCurrentStepName(selectedWorkOrder.progress) }}
+                                        </div>
+                                    </div>
+
+                                    <div v-if="selectedWorkOrder.status !== 'Completed'" class="space-y-3">
+                                        <button @click="advanceProgress" 
+                                                class="w-full px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                            <i class="fas fa-forward mr-2"></i>Advance to Next Step
+                                        </button>
+                                        <button @click="updateStatus('In Progress')" 
+                                                v-if="selectedWorkOrder.status === 'Pending'"
+                                                class="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                                            <i class="fas fa-play mr-2"></i>Start Production
+                                        </button>
+                                        <button @click="updateStatus('Completed')" 
+                                                v-if="selectedWorkOrder.progress >= 100"
+                                                class="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                                            <i class="fas fa-check mr-2"></i>Mark Complete
+                                        </button>
+                                    </div>
+
+                                    <!-- Quality Checks -->
+                                    <div class="bg-yellow-50 p-4 rounded-lg">
+                                        <h4 class="font-semibold mb-3">Quality Checkpoints</h4>
+                                        <div class="space-y-2 text-sm">
+                                            <div class="flex justify-between">
+                                                <span>Raw Material QC</span>
+                                                <span class="text-green-600"><i class="fas fa-check"></i> Passed</span>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <span>In-Process QC</span>
+                                                <span class="text-yellow-600"><i class="fas fa-hourglass-half"></i> Pending</span>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <span>Final QC</span>
+                                                <span class="text-gray-400"><i class="fas fa-clock"></i> Not Started</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Cost Information -->
+                                    <div class="bg-green-50 p-4 rounded-lg">
+                                        <h4 class="font-semibold mb-3">Cost Tracking</h4>
+                                        <div class="space-y-2 text-sm">
+                                            <div class="flex justify-between">
+                                                <span>Raw Material</span>
+                                                <span>{{ formatCurrency(selectedWorkOrder.quantity * 12) }}</span>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <span>Labor</span>
+                                                <span>{{ formatCurrency(selectedWorkOrder.quantity * 3.5) }}</span>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <span>Packaging</span>
+                                                <span>{{ formatCurrency(selectedWorkOrder.quantity * 1.2) }}</span>
+                                            </div>
+                                            <div class="border-t pt-2 flex justify-between font-semibold">
+                                                <span>Total Cost</span>
+                                                <span>{{ formatCurrency(selectedWorkOrder.quantity * 16.7) }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Continue Work Order Modal -->
+                    <div v-if="showContinueModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div class="bg-white rounded-lg p-6 max-w-2xl w-full mx-4">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-xl font-bold">Continue Work Order - {{ selectedWorkOrder?.id }}</h3>
+                                <button @click="showContinueModal = false" class="text-gray-500 hover:text-gray-700">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            
+                            <div v-if="selectedWorkOrder">
+                                <div class="mb-6">
+                                    <div class="flex items-center justify-between mb-3">
+                                        <span class="text-lg font-semibold">Current Step:</span>
+                                        <span class="text-primary font-bold">{{ getCurrentStepName(selectedWorkOrder.progress) }}</span>
+                                    </div>
+                                    
+                                    <div class="bg-gray-100 rounded-lg p-4 mb-4">
+                                        <h4 class="font-semibold mb-2">Next Actions Required:</h4>
+                                        <ul class="list-disc list-inside text-sm text-gray-700 space-y-1">
+                                            <li v-for="action in getNextActions(selectedWorkOrder.progress)" :key="action">
+                                                {{ action }}
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Operator</label>
+                                            <select v-model="continueData.operator" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                                <option value="">Select Operator</option>
+                                                <option value="Ali Hassan">Ali Hassan</option>
+                                                <option value="Mohammed Al-Rashid">Mohammed Al-Rashid</option>
+                                                <option value="Fatima Al-Zahra">Fatima Al-Zahra</option>
+                                                <option value="Omar Abdullah">Omar Abdullah</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Shift</label>
+                                            <select v-model="continueData.shift" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                                <option value="morning">Morning (6AM-2PM)</option>
+                                                <option value="afternoon">Afternoon (2PM-10PM)</option>
+                                                <option value="night">Night (10PM-6AM)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-4">
+                                        <label class="block text-sm font-medium mb-2">Progress Notes</label>
+                                        <textarea v-model="continueData.notes" rows="3" 
+                                                  class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                                  placeholder="Record any observations, issues, or special instructions..."></textarea>
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-end space-x-4">
+                                    <button @click="showContinueModal = false" 
+                                            class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                                        Cancel
+                                    </button>
+                                    <button @click="recordProgress" 
+                                            class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                        Record Progress
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            setup() {
+                const formatCurrency = (amount) => {
+                    return new Intl.NumberFormat('ar-SA', {
+                        style: 'currency',
+                        currency: 'SAR'
+                    }).format(amount);
+                };
+
+                return { store, t, formatCurrency };
+            }
+        };
+
+        const Inventory = {
+            template: `
+                <div class="p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                        <h2 class="text-2xl font-bold">{{ t('inventory') }}</h2>
+                        <div class="flex gap-2">
+                            <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                <i class="fas fa-plus mr-2"></i>{{ t('add') }}
+                            </button>
+                            <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                                <i class="fas fa-download mr-2"></i>{{ t('export') }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Tabs -->
+                    <div class="mb-6">
+                        <div class="border-b border-gray-200">
+                            <nav class="-mb-px flex space-x-8">
+                                <button v-for="category in categories" :key="category.key"
+                                    @click="activeCategory = category.key"
+                                    :class="{'border-primary text-primary': activeCategory === category.key, 'border-transparent text-gray-500 hover:text-gray-700': activeCategory !== category.key}"
+                                    class="whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm">
+                                    {{ t(category.label) }}
+                                    <span class="ml-2 px-2 py-1 text-xs rounded-full bg-gray-200">{{ category.count }}</span>
+                                </button>
+                            </nav>
+                        </div>
+                    </div>
+
+                    <!-- Search and Filters -->
+                    <div class="mb-6 flex flex-col sm:flex-row gap-4">
+                        <div class="flex-1">
+                            <input type="text" v-model="searchTerm" :placeholder="t('search')" 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        </div>
+                        <select v-model="selectedWarehouse" class="px-4 py-2 border border-gray-300 rounded-lg">
+                            <option value="">All Warehouses</option>
+                            <option v-for="wh in warehouses" :key="wh.code" :value="wh.code">{{ t(wh.name) }}</option>
+                        </select>
+                    </div>
+
+                    <!-- Inventory Table -->
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('batchNumber') }}</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Warehouse</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('quantity') }}</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('expiryDate') }}</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr v-for="item in filteredInventory" :key="item.id" class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="font-medium text-gray-900">{{ item.name }}</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ item.batch }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
+                                                {{ getWarehouseName(item.warehouse) }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ item.quantity }} {{ item.unit }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span v-if="item.expiry" :class="getExpiryColor(item.expiry)">{{ item.expiry }}</span>
+                                            <span v-else class="text-gray-400">N/A</span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ formatCurrency(item.value) }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span :class="getStatusColor(item)" class="px-2 py-1 text-xs font-medium rounded-full">
+                                                {{ getStatus(item) }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                            <button @click="editItem(item)" class="text-primary hover:text-primary-dark mr-2">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button @click="confirmDelete(item)" class="text-red-600 hover:text-red-900">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `,
+            setup() {
+                const activeCategory = ref('all');
+                const searchTerm = ref('');
+                const selectedWarehouse = ref('');
+
+                const categories = [
+                    { key: 'all', label: 'All Items', count: store.inventory.length },
+                    { key: 'raw', label: 'rawMaterials', count: 1 },
+                    { key: 'finished', label: 'finishedGoods', count: 2 },
+                    { key: 'packaging', label: 'packaging', count: 1 }
+                ];
+
+                const warehouses = [
+                    { code: 'WH-Raw-Receiving', name: 'whRawReceiving' },
+                    { code: 'WH-Processing', name: 'whProcessing' },
+                    { code: 'WH-Packaging', name: 'whPackaging' },
+                    { code: 'WH-FG', name: 'whFinishedGoods' },
+                    { code: 'WH-Rejections', name: 'whRejections' },
+                    { code: 'WH-Consignment', name: 'whConsignment' }
+                ];
+
+                const filteredInventory = computed(() => {
+                    return store.inventory.filter(item => {
+                        const matchesSearch = item.name.toLowerCase().includes(searchTerm.value.toLowerCase()) ||
+                                            item.batch.toLowerCase().includes(searchTerm.value.toLowerCase());
+                        const matchesWarehouse = !selectedWarehouse.value || item.warehouse === selectedWarehouse.value;
+                        return matchesSearch && matchesWarehouse;
+                    });
+                });
+
+                const formatCurrency = (amount) => {
+                    return new Intl.NumberFormat('ar-SA', {
+                        style: 'currency',
+                        currency: 'SAR'
+                    }).format(amount);
+                };
+
+                const getWarehouseName = (code) => {
+                    const warehouse = warehouses.find(wh => wh.code === code);
+                    return warehouse ? t(warehouse.name) : code;
+                };
+
+                const getExpiryColor = (expiry) => {
+                    const expiryDate = new Date(expiry);
+                    const today = new Date();
+                    const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+                    
+                    if (daysUntilExpiry < 30) return 'text-red-600 font-medium';
+                    if (daysUntilExpiry < 90) return 'text-yellow-600 font-medium';
+                    return 'text-gray-500';
+                };
+
+                const getStatus = (item) => {
+                    if (!item.expiry) return 'Active';
+                    const expiryDate = new Date(item.expiry);
+                    const today = new Date();
+                    const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+                    
+                    if (daysUntilExpiry < 0) return 'Expired';
+                    if (daysUntilExpiry < 30) return 'Expiring Soon';
+                    return 'Active';
+                };
+
+                const getStatusColor = (item) => {
+                    const status = getStatus(item);
+                    switch (status) {
+                        case 'Expired': return 'bg-red-100 text-red-800';
+                        case 'Expiring Soon': return 'bg-yellow-100 text-yellow-800';
+                        default: return 'bg-green-100 text-green-800';
+                    }
+                };
+
+                const editItem = (item) => {
+                    alert(`Edit functionality would open a modal for: ${item.name}\nBatch: ${item.batch}`);
+                };
+
+                const confirmDelete = (item) => {
+                    if (confirm(`Are you sure you want to delete ${item.name} (${item.batch})?`)) {
+                        const index = store.inventory.findIndex(inv => inv.id === item.id);
+                        if (index > -1) {
+                            store.inventory.splice(index, 1);
+                            alert('Item deleted successfully');
+                        }
+                    }
+                };
+
+                return {
+                    activeCategory,
+                    searchTerm,
+                    selectedWarehouse,
+                    categories,
+                    warehouses,
+                    filteredInventory,
+                    formatCurrency,
+                    getWarehouseName,
+                    getExpiryColor,
+                    getStatus,
+                    getStatusColor,
+                    store,
+                    t
+                };
+            }
+        };
+
+        const Receiving = {
+            template: `
+                <div class="p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                        <h2 class="text-2xl font-bold">{{ t('receiving') }}</h2>
+                        <div class="flex gap-2">
+                            <button @click="showNewReceivingModal = true" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                <i class="fas fa-plus mr-2"></i>New Receiving
+                            </button>
+                            <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                                <i class="fas fa-truck mr-2"></i>Weighbridge
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Today's Receipts -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Today's Receipts</p>
+                                    <p class="text-2xl font-bold text-blue-600">8</p>
+                                </div>
+                                <i class="fas fa-clipboard-list text-3xl text-blue-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Total Weight</p>
+                                    <p class="text-2xl font-bold text-green-600">3,250 kg</p>
+                                </div>
+                                <i class="fas fa-weight text-3xl text-green-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Pending QC</p>
+                                    <p class="text-2xl font-bold text-yellow-600">3</p>
+                                </div>
+                                <i class="fas fa-hourglass-half text-3xl text-yellow-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Suppliers</p>
+                                    <p class="text-2xl font-bold text-purple-600">5</p>
+                                </div>
+                                <i class="fas fa-truck text-3xl text-purple-600"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Receipts Table -->
+                    <div class="bg-white rounded-lg shadow-md">
+                        <div class="px-6 py-4 border-b border-gray-200">
+                            <h3 class="text-lg font-semibold">Recent Receipts</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Receipt #</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Supplier</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date Variety</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Weight</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">QC Status</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr v-for="receipt in receipts" :key="receipt.id" class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{{ receipt.id }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ receipt.supplier }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ receipt.variety }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ receipt.weight }} kg</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span :class="getQCStatusColor(receipt.qcStatus)" 
+                                                  class="px-2 py-1 text-xs font-medium rounded-full">
+                                                {{ receipt.qcStatus }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                            <button class="text-primary hover:text-primary-dark mr-2">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="text-green-600 hover:text-green-900 mr-2">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                            <button class="text-blue-600 hover:text-blue-900">
+                                                <i class="fas fa-print"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- New Receiving Modal -->
+                    <div v-if="showNewReceivingModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div class="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-xl font-bold">New Material Receipt</h3>
+                                <button @click="showNewReceivingModal = false" class="text-gray-500 hover:text-gray-700">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            
+                            <form @submit.prevent="createReceipt" class="space-y-4">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Receipt Type</label>
+                                        <select v-model="newReceipt.type" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                            <option value="">Select Type</option>
+                                            <option value="purchase">Purchase (Owned)</option>
+                                            <option value="consignment">Consignment (Toll)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Supplier</label>
+                                        <select v-model="newReceipt.supplier" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                            <option value="">Select Supplier</option>
+                                            <option value="Al-Qassim Dates Farm">Al-Qassim Dates Farm</option>
+                                            <option value="Riyadh Agricultural Co.">Riyadh Agricultural Co.</option>
+                                            <option value="Eastern Oasis Trading">Eastern Oasis Trading</option>
+                                            <option value="Madinah Dates Supplier">Madinah Dates Supplier</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Date Variety</label>
+                                        <select v-model="newReceipt.variety" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                            <option value="">Select Variety</option>
+                                            <option value="Medjool">Medjool</option>
+                                            <option value="Ajwa">Ajwa</option>
+                                            <option value="Zahidi">Zahidi</option>
+                                            <option value="Deglet Nour">Deglet Nour</option>
+                                            <option value="Barhi">Barhi</option>
+                                            <option value="Halawi">Halawi</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Grade</label>
+                                        <select v-model="newReceipt.grade" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                            <option value="">Select Grade</option>
+                                            <option value="Premium">Premium</option>
+                                            <option value="Grade A">Grade A</option>
+                                            <option value="Grade B">Grade B</option>
+                                            <option value="Mixed">Mixed</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Gross Weight (kg)</label>
+                                        <input type="number" v-model="newReceipt.grossWeight" step="0.1" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Tare Weight (kg)</label>
+                                        <input type="number" v-model="newReceipt.tareWeight" step="0.1" 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm font-medium mb-2">Net Weight (kg)</label>
+                                        <input type="number" :value="netWeight" readonly 
+                                               class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100">
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Notes</label>
+                                    <textarea v-model="newReceipt.notes" rows="3" 
+                                              class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                              placeholder="Quality observations, truck details, etc."></textarea>
+                                </div>
+                                
+                                <div class="flex justify-end space-x-4 pt-4">
+                                    <button type="button" @click="showNewReceivingModal = false" 
+                                            class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                                        Cancel
+                                    </button>
+                                    <button type="submit" 
+                                            class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                        Create Receipt
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            `,
+            setup() {
+                const showNewReceivingModal = ref(false);
+                const newReceipt = reactive({
+                    type: '',
+                    supplier: '',
+                    variety: '',
+                    grade: '',
+                    grossWeight: 0,
+                    tareWeight: 0,
+                    notes: ''
+                });
+
+                const receipts = ref([
+                    { id: 'REC-2025-001', supplier: 'Al-Qassim Dates Farm', variety: 'Medjool Premium', weight: 500, qcStatus: 'Passed' },
+                    { id: 'REC-2025-002', supplier: 'Riyadh Agricultural Co.', variety: 'Ajwa Grade A', weight: 350, qcStatus: 'Pending' },
+                    { id: 'REC-2025-003', supplier: 'Eastern Oasis Trading', variety: 'Zahidi Mixed', weight: 750, qcStatus: 'Failed' },
+                    { id: 'REC-2025-004', supplier: 'Madinah Dates Supplier', variety: 'Deglet Nour Premium', weight: 420, qcStatus: 'Passed' },
+                    { id: 'REC-2025-005', supplier: 'Al-Qassim Dates Farm', variety: 'Barhi Fresh', weight: 280, qcStatus: 'Pending' }
+                ]);
+
+                const netWeight = computed(() => {
+                    return Math.max(0, (newReceipt.grossWeight || 0) - (newReceipt.tareWeight || 0));
+                });
+
+                const getQCStatusColor = (status) => {
+                    switch (status) {
+                        case 'Passed': return 'bg-green-100 text-green-800';
+                        case 'Failed': return 'bg-red-100 text-red-800';
+                        case 'Pending': return 'bg-yellow-100 text-yellow-800';
+                        default: return 'bg-gray-100 text-gray-800';
+                    }
+                };
+
+                const createReceipt = () => {
+                    if (netWeight.value <= 0) {
+                        alert('Net weight must be greater than 0');
+                        return;
+                    }
+
+                    const receiptId = 'REC-2025-' + String(receipts.value.length + 1).padStart(3, '0');
+                    
+                    receipts.value.unshift({
+                        id: receiptId,
+                        supplier: newReceipt.supplier,
+                        variety: `${newReceipt.variety} ${newReceipt.grade}`,
+                        weight: netWeight.value,
+                        qcStatus: 'Pending'
+                    });
+
+                    // Reset form
+                    Object.assign(newReceipt, {
+                        type: '',
+                        supplier: '',
+                        variety: '',
+                        grade: '',
+                        grossWeight: 0,
+                        tareWeight: 0,
+                        notes: ''
+                    });
+
+                    showNewReceivingModal.value = false;
+                    
+                    alert(`Receipt ${receiptId} created successfully!`);
+                };
+
+                return {
+                    showNewReceivingModal,
+                    newReceipt,
+                    receipts,
+                    netWeight,
+                    getQCStatusColor,
+                    createReceipt,
+                    t
+                };
+            }
+        };
+
+        const Manufacturing = {
+            template: `
+                <div class="p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                        <h2 class="text-2xl font-bold">{{ t('manufacturing') }}</h2>
+                        <div class="flex gap-2">
+                            <button @click="showNewWorkOrderModal = true" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                <i class="fas fa-plus mr-2"></i>New Work Order
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Process Type Tabs -->
+                    <div class="mb-6">
+                        <div class="border-b border-gray-200">
+                            <nav class="-mb-px flex space-x-8">
+                                <button @click="activeTab = 'all'"
+                                    :class="{'border-primary text-primary': activeTab === 'all', 'border-transparent text-gray-500': activeTab !== 'all'}"
+                                    class="whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm">
+                                    All Orders
+                                </button>
+                                <button @click="activeTab = 'toll'"
+                                    :class="{'border-primary text-primary': activeTab === 'toll', 'border-transparent text-gray-500': activeTab !== 'toll'}"
+                                    class="whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm">
+                                    {{ t('tollProcessing') }}
+                                </button>
+                                <button @click="activeTab = 'owned'"
+                                    :class="{'border-primary text-primary': activeTab === 'owned', 'border-transparent text-gray-500': activeTab !== 'owned'}"
+                                    class="whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm">
+                                    {{ t('ownedDates') }}
+                                </button>
+                            </nav>
+                        </div>
+                    </div>
+
+                    <!-- Work Orders Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                        <div v-for="order in filteredOrders" :key="order.id" 
+                             class="bg-white rounded-lg shadow-md p-6 border-l-4"
+                             :class="getOrderBorderColor(order.status)">
+                            <div class="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 class="font-semibold text-lg">{{ order.id }}</h3>
+                                    <p class="text-sm text-gray-600">{{ order.type }}</p>
+                                    <p v-if="order.customer" class="text-sm text-blue-600">{{ order.customer }}</p>
+                                </div>
+                                <span :class="getStatusBadge(order.status)" 
+                                      class="px-2 py-1 text-xs font-medium rounded-full">
+                                    {{ order.status }}
+                                </span>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span>Progress</span>
+                                    <span>{{ order.progress }}%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div class="bg-primary h-2 rounded-full transition-all duration-300" 
+                                         :style="{width: order.progress + '%'}"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-sm text-gray-600 mb-4">
+                                <p><strong>Quantity:</strong> {{ order.quantity }} kg</p>
+                            </div>
+                            
+                            <div class="flex gap-2">
+                                <button @click="viewWorkOrder(order)" class="flex-1 px-3 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 text-sm">
+                                    <i class="fas fa-eye mr-1"></i>View
+                                </button>
+                                <button v-if="order.status !== 'Completed'" 
+                                        @click="continueWorkOrder(order)"
+                                        class="flex-1 px-3 py-2 bg-primary text-white rounded hover:bg-opacity-90 text-sm">
+                                    <i class="fas fa-play mr-1"></i>Continue
+                                </button>
+                                <button v-else 
+                                        @click="viewWorkOrder(order)"
+                                        class="flex-1 px-3 py-2 bg-green-100 text-green-700 rounded hover:bg-green-200 text-sm">
+                                    <i class="fas fa-check mr-1"></i>Completed
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Manufacturing Workflow -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4">Manufacturing Process Flow</h3>
+                        <div class="flex flex-wrap items-center gap-4">
+                            <div v-for="(step, index) in workflowSteps" :key="index" class="flex items-center">
+                                <div class="flex flex-col items-center">
+                                    <div class="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center">
+                                        <i :class="step.icon"></i>
+                                    </div>
+                                    <span class="text-sm mt-2 text-center">{{ step.name }}</span>
+                                </div>
+                                <i v-if="index < workflowSteps.length - 1" 
+                                   class="fas fa-arrow-right text-gray-400 mx-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            setup() {
+                const activeTab = ref('all');
+                const showNewWorkOrderModal = ref(false);
+                const showWorkOrderModal = ref(false);
+                const showContinueModal = ref(false);
+                const selectedWorkOrder = ref(null);
+                
+                const newWorkOrder = reactive({
+                    type: '',
+                    customer: '',
+                    variety: '',
+                    quantity: '',
+                    targetGrade: '',
+                    packaging: '',
+                    priority: 'Normal',
+                    deliveryDate: '',
+                    instructions: ''
+                });
+
+                const continueData = reactive({
+                    operator: '',
+                    shift: 'morning',
+                    notes: ''
+                });
+
+                const processSteps = [
+                    { id: 1, name: 'Material Receipt', description: 'Receive and weigh raw materials', icon: 'fas fa-truck' },
+                    { id: 2, name: 'Initial QC', description: 'Quality check of incoming materials', icon: 'fas fa-clipboard-check' },
+                    { id: 3, name: 'Sorting', description: 'Sort dates by size and quality', icon: 'fas fa-sort' },
+                    { id: 4, name: 'Grading', description: 'Grade dates according to standards', icon: 'fas fa-star' },
+                    { id: 5, name: 'Processing', description: 'Clean, pit, or process as needed', icon: 'fas fa-cogs' },
+                    { id: 6, name: 'Packaging', description: 'Package into final containers', icon: 'fas fa-box' },
+                    { id: 7, name: 'Final QC', description: 'Final quality inspection', icon: 'fas fa-check-double' },
+                    { id: 8, name: 'Labeling', description: 'Apply labels and batch codes', icon: 'fas fa-tags' }
+                ];
+                
+                const workflowSteps = [
+                    { name: 'Receiving', icon: 'fas fa-truck' },
+                    { name: 'Sorting', icon: 'fas fa-sort' },
+                    { name: 'Grading', icon: 'fas fa-star' },
+                    { name: 'Processing', icon: 'fas fa-cogs' },
+                    { name: 'Packaging', icon: 'fas fa-box' },
+                    { name: 'Quality Check', icon: 'fas fa-check' },
+                    { name: 'Dispatch', icon: 'fas fa-shipping-fast' }
+                ];
+
+                const filteredOrders = computed(() => {
+                    if (activeTab.value === 'all') return store.workOrders;
+                    if (activeTab.value === 'toll') return store.workOrders.filter(order => order.type === 'Toll Processing');
+                    if (activeTab.value === 'owned') return store.workOrders.filter(order => order.type === 'Owned Production');
+                    return store.workOrders;
+                });
+
+                const getOrderBorderColor = (status) => {
+                    switch (status) {
+                        case 'Completed': return 'border-green-500';
+                        case 'In Progress': return 'border-blue-500';
+                        case 'Pending': return 'border-yellow-500';
+                        default: return 'border-gray-300';
+                    }
+                };
+
+                const getStatusBadge = (status) => {
+                    switch (status) {
+                        case 'Completed': return 'bg-green-100 text-green-800';
+                        case 'In Progress': return 'bg-blue-100 text-blue-800';
+                        case 'Pending': return 'bg-yellow-100 text-yellow-800';
+                        default: return 'bg-gray-100 text-gray-800';
+                    }
+                };
+
+                const createWorkOrder = () => {
+                    if (!newWorkOrder.type || !newWorkOrder.variety || !newWorkOrder.quantity) {
+                        alert('Please fill in all required fields');
+                        return;
+                    }
+
+                    if (newWorkOrder.type === 'toll' && !newWorkOrder.customer) {
+                        alert('Please select a customer for toll processing');
+                        return;
+                    }
+
+                    const workOrderId = 'WO-2025-' + String(store.workOrders.length + 1).padStart(3, '0');
+                    
+                    const newOrder = {
+                        id: workOrderId,
+                        type: newWorkOrder.type === 'toll' ? 'Toll Processing' : 'Owned Production',
+                        customer: newWorkOrder.type === 'toll' ? newWorkOrder.customer : null,
+                        status: 'Pending',
+                        quantity: parseInt(newWorkOrder.quantity),
+                        progress: 0,
+                        variety: newWorkOrder.variety,
+                        grade: newWorkOrder.targetGrade,
+                        packaging: newWorkOrder.packaging,
+                        priority: newWorkOrder.priority,
+                        deliveryDate: newWorkOrder.deliveryDate,
+                        instructions: newWorkOrder.instructions
+                    };
+
+                    store.workOrders.unshift(newOrder);
+
+                    // Reset form
+                    Object.assign(newWorkOrder, {
+                        type: '',
+                        customer: '',
+                        variety: '',
+                        quantity: '',
+                        targetGrade: '',
+                        packaging: '',
+                        priority: 'Normal',
+                        deliveryDate: '',
+                        instructions: ''
+                    });
+
+                    showNewWorkOrderModal.value = false;
+                    alert(`Work Order ${workOrderId} created successfully!`);
+                };
+
+                const viewWorkOrder = (order) => {
+                    selectedWorkOrder.value = order;
+                    showWorkOrderModal.value = true;
+                };
+
+                const continueWorkOrder = (order) => {
+                    selectedWorkOrder.value = order;
+                    showContinueModal.value = true;
+                    
+                    // Reset continue data
+                    Object.assign(continueData, {
+                        operator: '',
+                        shift: 'morning',
+                        notes: ''
+                    });
+                };
+
+                const getStepStatus = (stepId, progress) => {
+                    const stepProgress = (stepId - 1) * (100 / processSteps.length);
+                    if (progress > stepProgress + (100 / processSteps.length)) {
+                        return 'bg-green-50 border border-green-200';
+                    } else if (progress >= stepProgress) {
+                        return 'bg-blue-50 border border-blue-200';
+                    } else {
+                        return 'bg-gray-50 border border-gray-200';
+                    }
+                };
+
+                const getStepIconClass = (stepId, progress) => {
+                    const stepProgress = (stepId - 1) * (100 / processSteps.length);
+                    if (progress > stepProgress + (100 / processSteps.length)) {
+                        return 'bg-green-500 text-white';
+                    } else if (progress >= stepProgress) {
+                        return 'bg-blue-500 text-white';
+                    } else {
+                        return 'bg-gray-300 text-gray-600';
+                    }
+                };
+
+                const getStepStatusText = (stepId, progress) => {
+                    const stepProgress = (stepId - 1) * (100 / processSteps.length);
+                    if (progress > stepProgress + (100 / processSteps.length)) {
+                        return 'Completed';
+                    } else if (progress >= stepProgress) {
+                        return 'In Progress';
+                    } else {
+                        return 'Pending';
+                    }
+                };
+
+                const getCurrentStepName = (progress) => {
+                    const currentStepIndex = Math.floor(progress / (100 / processSteps.length));
+                    if (currentStepIndex >= processSteps.length) {
+                        return 'Ready for Completion';
+                    }
+                    return processSteps[currentStepIndex]?.name || 'Starting';
+                };
+
+                const getNextActions = (progress) => {
+                    const currentStepIndex = Math.floor(progress / (100 / processSteps.length));
+                    const actions = [
+                        ['Verify raw material receipt documentation', 'Conduct weighbridge check', 'Update material certificates'],
+                        ['Perform moisture content test', 'Check for infestation', 'Inspect for foreign matter'],
+                        ['Set up sorting equipment', 'Assign sorting team', 'Begin size classification'],
+                        ['Apply grading standards', 'Document grade percentages', 'Separate by quality levels'],
+                        ['Clean and process dates', 'Remove pits if required', 'Apply any treatments'],
+                        ['Prepare packaging materials', 'Set up packaging line', 'Begin final packaging'],
+                        ['Conduct final quality inspection', 'Verify weight and labeling', 'Complete quality certificates'],
+                        ['Apply batch labels', 'Attach traceability codes', 'Prepare for dispatch']
+                    ];
+                    
+                    return actions[currentStepIndex] || ['Complete all remaining tasks', 'Finalize documentation'];
+                };
+
+                const advanceProgress = () => {
+                    if (selectedWorkOrder.value && selectedWorkOrder.value.progress < 100) {
+                        const increment = 100 / processSteps.length;
+                        selectedWorkOrder.value.progress = Math.min(100, selectedWorkOrder.value.progress + increment);
+                        
+                        if (selectedWorkOrder.value.status === 'Pending') {
+                            selectedWorkOrder.value.status = 'In Progress';
+                        }
+                        
+                        if (selectedWorkOrder.value.progress >= 100) {
+                            alert('Work order ready for completion! Click "Mark Complete" to finish.');
+                        }
+                    }
+                };
+
+                const updateStatus = (status) => {
+                    if (selectedWorkOrder.value) {
+                        selectedWorkOrder.value.status = status;
+                        if (status === 'Completed') {
+                            selectedWorkOrder.value.progress = 100;
+                        }
+                        alert(`Work order status updated to: ${status}`);
+                    }
+                };
+
+                const recordProgress = () => {
+                    if (!continueData.operator) {
+                        alert('Please select an operator');
+                        return;
+                    }
+
+                    // Advance progress
+                    advanceProgress();
+                    
+                    // Record the progress entry (in a real system, this would go to a database)
+                    console.log('Progress recorded:', {
+                        workOrder: selectedWorkOrder.value.id,
+                        operator: continueData.operator,
+                        shift: continueData.shift,
+                        notes: continueData.notes,
+                        timestamp: new Date().toISOString()
+                    });
+                    
+                    showContinueModal.value = false;
+                    alert('Progress recorded successfully!');
+                };
+
+                const formatCurrency = (amount) => {
+                    return new Intl.NumberFormat('ar-SA', {
+                        style: 'currency',
+                        currency: 'SAR'
+                    }).format(amount);
+                };
+
+                return {
+                    activeTab,
+                    showNewWorkOrderModal,
+                    showWorkOrderModal,
+                    showContinueModal,
+                    selectedWorkOrder,
+                    newWorkOrder,
+                    continueData,
+                    processSteps,
+                    workflowSteps,
+                    filteredOrders,
+                    getOrderBorderColor,
+                    getStatusBadge,
+                    createWorkOrder,
+                    viewWorkOrder,
+                    continueWorkOrder,
+                    getStepStatus,
+                    getStepIconClass,
+                    getStepStatusText,
+                    getCurrentStepName,
+                    getNextActions,
+                    advanceProgress,
+                    updateStatus,
+                    recordProgress,
+                    formatCurrency,
+                    store,
+                    t
+                };
+            }
+        };
+
+        const Quality = {
+            template: `
+                <div class="p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                        <h2 class="text-2xl font-bold">{{ t('quality') }}</h2>
+                        <div class="flex gap-2">
+                            <button @click="showNewTestModal = true" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                <i class="fas fa-plus mr-2"></i>New Test
+                            </button>
+                            <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                                <i class="fas fa-download mr-2"></i>Report
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quality Stats -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Tests Today</p>
+                                    <p class="text-2xl font-bold text-blue-600">{{ testsToday }}</p>
+                                </div>
+                                <i class="fas fa-vial text-3xl text-blue-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Pass Rate</p>
+                                    <p class="text-2xl font-bold text-green-600">{{ passRate }}%</p>
+                                </div>
+                                <i class="fas fa-check-circle text-3xl text-green-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Failed Tests</p>
+                                    <p class="text-2xl font-bold text-red-600">{{ failedTests }}</p>
+                                </div>
+                                <i class="fas fa-exclamation-triangle text-3xl text-red-600"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Test Types -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center mb-4">
+                                <i class="fas fa-tint text-blue-600 mr-3"></i>
+                                <h3 class="font-semibold">{{ t('moistureTest') }}</h3>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-2">Standard Range: 15-20%</p>
+                            <button @click="startTest('moisture')" class="w-full px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200">
+                                Start Test
+                            </button>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center mb-4">
+                                <i class="fas fa-bug text-red-600 mr-3"></i>
+                                <h3 class="font-semibold">{{ t('infestationCheck') }}</h3>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-2">Visual & Lab Inspection</p>
+                            <button @click="startTest('infestation')" class="w-full px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200">
+                                Start Test
+                            </button>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center mb-4">
+                                <i class="fas fa-microscope text-green-600 mr-3"></i>
+                                <h3 class="font-semibold">{{ t('impuritiesTest') }}</h3>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-2">Max Allowed: 2%</p>
+                            <button @click="startTest('impurities')" class="w-full px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200">
+                                Start Test
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Recent Test Results -->
+                    <div class="bg-white rounded-lg shadow-md">
+                        <div class="px-6 py-4 border-b border-gray-200">
+                            <h3 class="text-lg font-semibold">Recent Test Results</h3>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Batch</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Test Type</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Result</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr v-for="test in store.qualityTests" :key="test.id" class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{{ test.batch }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ test.test }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span :class="test.result === 'Passed' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" 
+                                                  class="px-2 py-1 text-xs font-medium rounded-full">
+                                                {{ test.result }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ test.value }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ test.date }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                            <button @click="viewTestDetails(test)" class="text-primary hover:text-primary-dark mr-2">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="text-gray-600 hover:text-gray-900">
+                                                <i class="fas fa-print"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- New Test Modal -->
+                    <div v-if="showNewTestModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-xl font-bold">Select Batch for Testing</h3>
+                                <button @click="showNewTestModal = false" class="text-gray-500 hover:text-gray-700">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Available Batches</label>
+                                    <select v-model="selectedBatch" class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                        <option value="">Select Batch</option>
+                                        <option v-for="batch in availableBatches" :key="batch.id" :value="batch.id">
+                                            {{ batch.id }} - {{ batch.variety }}
+                                        </option>
+                                    </select>
+                                </div>
+                                
+                                <div class="flex justify-end space-x-4 pt-4">
+                                    <button @click="showNewTestModal = false" 
+                                            class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                                        Cancel
+                                    </button>
+                                    <button @click="proceedWithTest" 
+                                            class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                        Proceed
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Test Execution Modal -->
+                    <div v-if="showTestModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div class="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-xl font-bold">{{ getTestTitle(currentTestType) }} - Batch {{ selectedBatch }}</h3>
+                                <button @click="showTestModal = false" class="text-gray-500 hover:text-gray-700">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            
+                            <form @submit.prevent="submitTest" class="space-y-4">
+                                <!-- Moisture Test -->
+                                <div v-if="currentTestType === 'moisture'">
+                                    <div class="bg-blue-50 p-4 rounded-lg mb-4">
+                                        <p class="text-sm text-blue-800"><strong>Standard Range:</strong> 15-20%</p>
+                                        <p class="text-sm text-blue-600">Test Method: Oven drying at 103°C for 24 hours</p>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Sample Weight (g)</label>
+                                            <input type="number" v-model="testData.sampleWeight" step="0.1" 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Dry Weight (g)</label>
+                                            <input type="number" v-model="testData.dryWeight" step="0.1" 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                        </div>
+                                        <div class="col-span-2">
+                                            <label class="block text-sm font-medium mb-2">Moisture Content (%)</label>
+                                            <input type="number" :value="moistureContent" readonly 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Infestation Test -->
+                                <div v-if="currentTestType === 'infestation'">
+                                    <div class="bg-red-50 p-4 rounded-lg mb-4">
+                                        <p class="text-sm text-red-800"><strong>Standard:</strong> No live insects or larvae</p>
+                                        <p class="text-sm text-red-600">Visual inspection and microscopic examination</p>
+                                    </div>
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Sample Size (kg)</label>
+                                            <input type="number" v-model="testData.sampleSize" min="1" step="0.1" 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Visual Inspection</label>
+                                            <div class="space-y-2">
+                                                <label class="flex items-center">
+                                                    <input type="radio" v-model="testData.visualResult" value="clean" class="mr-2">
+                                                    No visible insects or larvae
+                                                </label>
+                                                <label class="flex items-center">
+                                                    <input type="radio" v-model="testData.visualResult" value="minor" class="mr-2">
+                                                    Minor infestation detected
+                                                </label>
+                                                <label class="flex items-center">
+                                                    <input type="radio" v-model="testData.visualResult" value="major" class="mr-2">
+                                                    Major infestation detected
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div v-if="testData.visualResult !== 'clean'">
+                                            <label class="block text-sm font-medium mb-2">Insect Count</label>
+                                            <input type="number" v-model="testData.insectCount" min="0" 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Impurities Test -->
+                                <div v-if="currentTestType === 'impurities'">
+                                    <div class="bg-green-50 p-4 rounded-lg mb-4">
+                                        <p class="text-sm text-green-800"><strong>Max Allowed:</strong> 2% by weight</p>
+                                        <p class="text-sm text-green-600">Foreign matter, stones, damaged dates</p>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Total Sample (g)</label>
+                                            <input type="number" v-model="testData.totalSample" step="0.1" 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Impurities Weight (g)</label>
+                                            <input type="number" v-model="testData.impuritiesWeight" step="0.1" 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg" required>
+                                        </div>
+                                        <div class="col-span-2">
+                                            <label class="block text-sm font-medium mb-2">Impurities Percentage (%)</label>
+                                            <input type="number" :value="impuritiesPercentage" readonly 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Technician Notes</label>
+                                    <textarea v-model="testData.notes" rows="3" 
+                                              class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                                              placeholder="Additional observations, environmental conditions, etc."></textarea>
+                                </div>
+                                
+                                <div class="flex justify-end space-x-4 pt-4">
+                                    <button type="button" @click="showTestModal = false" 
+                                            class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                                        Cancel
+                                    </button>
+                                    <button type="submit" 
+                                            class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                        Submit Results
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Test Details Modal -->
+                    <div v-if="showDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div class="bg-white rounded-lg p-6 max-w-lg w-full mx-4">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-xl font-bold">Test Details</h3>
+                                <button @click="showDetailsModal = false" class="text-gray-500 hover:text-gray-700">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            
+                            <div v-if="selectedTestDetails" class="space-y-4">
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div><strong>Batch:</strong> {{ selectedTestDetails.batch }}</div>
+                                    <div><strong>Test Type:</strong> {{ selectedTestDetails.test }}</div>
+                                    <div><strong>Date:</strong> {{ selectedTestDetails.date }}</div>
+                                    <div><strong>Result:</strong> 
+                                        <span :class="selectedTestDetails.result === 'Passed' ? 'text-green-600' : 'text-red-600'" class="font-semibold">
+                                            {{ selectedTestDetails.result }}
+                                        </span>
+                                    </div>
+                                    <div class="col-span-2"><strong>Value:</strong> {{ selectedTestDetails.value }}</div>
+                                </div>
+                                <div v-if="selectedTestDetails.notes" class="pt-4 border-t">
+                                    <strong>Notes:</strong>
+                                    <p class="text-gray-600 mt-2">{{ selectedTestDetails.notes }}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex justify-end pt-4">
+                                <button @click="showDetailsModal = false" 
+                                        class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            setup() {
+                const showNewTestModal = ref(false);
+                const showTestModal = ref(false);
+                const showDetailsModal = ref(false);
+                const selectedBatch = ref('');
+                const currentTestType = ref('');
+                const selectedTestDetails = ref(null);
+                
+                const testData = reactive({
+                    sampleWeight: '',
+                    dryWeight: '',
+                    sampleSize: '',
+                    visualResult: '',
+                    insectCount: 0,
+                    totalSample: '',
+                    impuritiesWeight: '',
+                    notes: ''
+                });
+
+                const availableBatches = [
+                    { id: 'MDJ-2025-001', variety: 'Medjool Premium' },
+                    { id: 'AJW-2025-003', variety: 'Ajwa Grade A' },
+                    { id: 'RAW-2025-045', variety: 'Mixed Raw Dates' },
+                    { id: 'ZHD-2025-008', variety: 'Zahidi Grade B' },
+                    { id: 'DGN-2025-012', variety: 'Deglet Nour Premium' }
+                ];
+
+                const testsToday = computed(() => {
+                    const today = new Date().toISOString().split('T')[0];
+                    return store.qualityTests.filter(test => test.date === today || test.date === '2025-09-18').length;
+                });
+
+                const passRate = computed(() => {
+                    const total = store.qualityTests.length;
+                    const passed = store.qualityTests.filter(test => test.result === 'Passed').length;
+                    return total > 0 ? Math.round((passed / total) * 100) : 0;
+                });
+
+                const failedTests = computed(() => {
+                    return store.qualityTests.filter(test => test.result === 'Failed').length;
+                });
+
+                const moistureContent = computed(() => {
+                    if (testData.sampleWeight && testData.dryWeight) {
+                        const moisture = ((testData.sampleWeight - testData.dryWeight) / testData.sampleWeight) * 100;
+                        return Math.round(moisture * 10) / 10;
+                    }
+                    return 0;
+                });
+
+                const impuritiesPercentage = computed(() => {
+                    if (testData.totalSample && testData.impuritiesWeight) {
+                        const percentage = (testData.impuritiesWeight / testData.totalSample) * 100;
+                        return Math.round(percentage * 10) / 10;
+                    }
+                    return 0;
+                });
+
+                const startTest = (testType) => {
+                    currentTestType.value = testType;
+                    showNewTestModal.value = true;
+                };
+
+                const proceedWithTest = () => {
+                    if (!selectedBatch.value) {
+                        alert('Please select a batch');
+                        return;
+                    }
+                    showNewTestModal.value = false;
+                    showTestModal.value = true;
+                    
+                    // Reset test data
+                    Object.assign(testData, {
+                        sampleWeight: '',
+                        dryWeight: '',
+                        sampleSize: '',
+                        visualResult: '',
+                        insectCount: 0,
+                        totalSample: '',
+                        impuritiesWeight: '',
+                        notes: ''
+                    });
+                };
+
+                const getTestTitle = (testType) => {
+                    const titles = {
+                        moisture: 'Moisture Content Test',
+                        infestation: 'Infestation Check',
+                        impurities: 'Impurities Test'
+                    };
+                    return titles[testType] || testType;
+                };
+
+                const submitTest = () => {
+                    let result = 'Failed';
+                    let value = '';
+                    
+                    // Determine result based on test type
+                    if (currentTestType.value === 'moisture') {
+                        value = moistureContent.value + '%';
+                        result = (moistureContent.value >= 15 && moistureContent.value <= 20) ? 'Passed' : 'Failed';
+                    } else if (currentTestType.value === 'infestation') {
+                        value = testData.visualResult === 'clean' ? 'Clean' : `${testData.insectCount || 0} insects found`;
+                        result = testData.visualResult === 'clean' ? 'Passed' : 'Failed';
+                    } else if (currentTestType.value === 'impurities') {
+                        value = impuritiesPercentage.value + '%';
+                        result = impuritiesPercentage.value <= 2 ? 'Passed' : 'Failed';
+                    }
+
+                    // Add test result to store
+                    const newTest = {
+                        id: store.qualityTests.length + 1,
+                        batch: selectedBatch.value,
+                        test: getTestTitle(currentTestType.value),
+                        result: result,
+                        value: value,
+                        date: new Date().toISOString().split('T')[0],
+                        notes: testData.notes
+                    };
+
+                    store.qualityTests.unshift(newTest);
+
+                    showTestModal.value = false;
+                    selectedBatch.value = '';
+                    
+                    alert(`Test completed! Result: ${result}`);
+                };
+
+                const viewTestDetails = (test) => {
+                    selectedTestDetails.value = test;
+                    showDetailsModal.value = true;
+                };
+
+                return {
+                    showNewTestModal,
+                    showTestModal,
+                    showDetailsModal,
+                    selectedBatch,
+                    currentTestType,
+                    selectedTestDetails,
+                    testData,
+                    availableBatches,
+                    testsToday,
+                    passRate,
+                    failedTests,
+                    moistureContent,
+                    impuritiesPercentage,
+                    startTest,
+                    proceedWithTest,
+                    getTestTitle,
+                    submitTest,
+                    viewTestDetails,
+                    store,
+                    t
+                };
+            }
+        };
+
+        const POS = {
+            template: `
+                <div class="p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-screen">
+                        <!-- Product Selection -->
+                        <div class="lg:col-span-2">
+                            <div class="bg-white rounded-lg shadow-md h-full">
+                                <div class="p-4 border-b">
+                                    <h2 class="text-xl font-bold">{{ t('pos') }}</h2>
+                                    <input type="text" v-model="productSearch" placeholder="Search products..." 
+                                           class="w-full mt-2 px-4 py-2 border border-gray-300 rounded-lg">
+                                </div>
+                                <div class="p-4 overflow-y-auto" style="height: calc(100% - 80px);">
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                                        <div v-for="product in filteredProducts" :key="product.id" 
+                                             @click="addToCart(product)"
+                                             class="bg-gray-50 rounded-lg p-4 cursor-pointer hover:bg-gray-100 transition-colors">
+                                            <div class="aspect-square bg-gray-200 rounded-lg mb-2 flex items-center justify-center">
+                                                <i class="fas fa-seedling text-2xl text-primary"></i>
+                                            </div>
+                                            <h3 class="font-medium text-sm mb-1">{{ product.name }}</h3>
+                                            <p class="text-xs text-gray-500 mb-2">{{ product.unit }}</p>
+                                            <p class="font-bold text-primary">{{ formatCurrency(product.price) }}</p>
+                                            <p class="text-xs text-gray-500">Stock: {{ product.stock }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cart and Checkout -->
+                        <div class="bg-white rounded-lg shadow-md flex flex-col h-full">
+                            <div class="p-4 border-b">
+                                <h3 class="text-lg font-semibold">Current Order</h3>
+                            </div>
+                            
+                            <div class="flex-1 p-4 overflow-y-auto">
+                                <div v-if="cart.length === 0" class="text-center text-gray-500 mt-8">
+                                    <i class="fas fa-shopping-cart text-4xl mb-4"></i>
+                                    <p>Cart is empty</p>
+                                </div>
+                                <div v-else class="space-y-3">
+                                    <div v-for="item in cart" :key="item.id" 
+                                         class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                        <div class="flex-1">
+                                            <h4 class="font-medium text-sm">{{ item.name }}</h4>
+                                            <p class="text-xs text-gray-500">{{ formatCurrency(item.price) }} × {{ item.quantity }}</p>
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <button @click="updateQuantity(item.id, -1)" 
+                                                    class="w-6 h-6 bg-gray-200 rounded-full flex items-center justify-center text-sm">-</button>
+                                            <span class="text-sm font-medium">{{ item.quantity }}</span>
+                                            <button @click="updateQuantity(item.id, 1)" 
+                                                    class="w-6 h-6 bg-gray-200 rounded-full flex items-center justify-center text-sm">+</button>
+                                            <button @click="removeFromCart(item.id)" 
+                                                    class="text-red-600 ml-2">
+                                                <i class="fas fa-trash text-sm"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-4 border-t">
+                                <div class="space-y-2 mb-4">
+                                    <div class="flex justify-between">
+                                        <span>Subtotal:</span>
+                                        <span>{{ formatCurrency(subtotal) }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span>VAT (15%):</span>
+                                        <span>{{ formatCurrency(vat) }}</span>
+                                    </div>
+                                    <div class="flex justify-between font-bold text-lg border-t pt-2">
+                                        <span>Total:</span>
+                                        <span>{{ formatCurrency(total) }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium mb-2">{{ t('customerName') }} (Optional)</label>
+                                    <input type="text" v-model="customerName" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium mb-2">{{ t('paymentMethod') }}</label>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button @click="paymentMethod = 'cash'" 
+                                                :class="paymentMethod === 'cash' ? 'bg-primary text-white' : 'bg-gray-200 text-gray-700'"
+                                                class="px-3 py-2 rounded-lg text-sm">
+                                            <i class="fas fa-money-bill mr-1"></i>{{ t('cash') }}
+                                        </button>
+                                        <button @click="paymentMethod = 'card'" 
+                                                :class="paymentMethod === 'card' ? 'bg-primary text-white' : 'bg-gray-200 text-gray-700'"
+                                                class="px-3 py-2 rounded-lg text-sm">
+                                            <i class="fas fa-credit-card mr-1"></i>{{ t('card') }}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button @click="clearCart" 
+                                            class="px-4 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                                        <i class="fas fa-trash mr-1"></i>Clear
+                                    </button>
+                                    <button @click="processPayment" :disabled="cart.length === 0"
+                                            class="px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50">
+                                        <i class="fas fa-check mr-1"></i>Pay
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Success Modal -->
+                    <div v-if="showSuccessModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div class="bg-white rounded-lg p-6 max-w-sm mx-4">
+                            <div class="text-center">
+                                <i class="fas fa-check-circle text-4xl text-green-600 mb-4"></i>
+                                <h3 class="text-lg font-semibold mb-2">Payment Successful!</h3>
+                                <p class="text-gray-600 mb-4">Receipt: {{ lastReceipt }}</p>
+                                <p class="text-gray-600 mb-4">Amount: {{ formatCurrency(lastAmount) }}</p>
+                                <button @click="showSuccessModal = false" 
+                                        class="px-4 py-2 bg-primary text-white rounded-lg">
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            setup() {
+                const productSearch = ref('');
+                const cart = ref([]);
+                const customerName = ref('');
+                const paymentMethod = ref('cash');
+                const showSuccessModal = ref(false);
+                const lastReceipt = ref('');
+                const lastAmount = ref(0);
+
+                const products = [
+                    { id: 1, name: 'Medjool Dates Premium', price: 45, unit: 'per kg', stock: 125 },
+                    { id: 2, name: 'Ajwa Dates', price: 85, unit: 'per kg', stock: 89 },
+                    { id: 3, name: 'Zahidi Dates', price: 25, unit: 'per kg', stock: 340 },
+                    { id: 4, name: 'Deglet Nour', price: 35, unit: 'per kg', stock: 156 },
+                    { id: 5, name: 'Barhi Dates (Fresh)', price: 28, unit: 'per kg', stock: 78 },
+                    { id: 6, name: 'Halawi Dates', price: 32, unit: 'per kg', stock: 203 }
+                ];
+
+                const filteredProducts = computed(() => {
+                    return products.filter(product => 
+                        product.name.toLowerCase().includes(productSearch.value.toLowerCase())
+                    );
+                });
+
+                const subtotal = computed(() => {
+                    return cart.value.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                });
+
+                const vat = computed(() => {
+                    return subtotal.value * 0.15;
+                });
+
+                const total = computed(() => {
+                    return subtotal.value + vat.value;
+                });
+
+                const addToCart = (product) => {
+                    const existingItem = cart.value.find(item => item.id === product.id);
+                    if (existingItem) {
+                        existingItem.quantity++;
+                    } else {
+                        cart.value.push({
+                            ...product,
+                            quantity: 1
+                        });
+                    }
+                };
+
+                const updateQuantity = (id, change) => {
+                    const item = cart.value.find(item => item.id === id);
+                    if (item) {
+                        item.quantity += change;
+                        if (item.quantity <= 0) {
+                            removeFromCart(id);
+                        }
+                    }
+                };
+
+                const removeFromCart = (id) => {
+                    cart.value = cart.value.filter(item => item.id !== id);
+                };
+
+                const clearCart = () => {
+                    cart.value = [];
+                    customerName.value = '';
+                };
+
+                const processPayment = () => {
+                    if (cart.value.length === 0) return;
+                    
+                    const receiptNumber = 'REC-' + Date.now();
+                    lastReceipt.value = receiptNumber;
+                    lastAmount.value = total.value;
+                    
+                    // Add to sales history
+                    store.sales.unshift({
+                        id: receiptNumber,
+                        customer: customerName.value || 'Walk-in Customer',
+                        amount: total.value,
+                        date: new Date().toISOString().split('T')[0],
+                        status: 'Paid'
+                    });
+
+                    clearCart();
+                    showSuccessModal.value = true;
+                };
+
+                const formatCurrency = (amount) => {
+                    return new Intl.NumberFormat('ar-SA', {
+                        style: 'currency',
+                        currency: 'SAR'
+                    }).format(amount);
+                };
+
+                return {
+                    productSearch,
+                    cart,
+                    customerName,
+                    paymentMethod,
+                    showSuccessModal,
+                    lastReceipt,
+                    lastAmount,
+                    filteredProducts,
+                    subtotal,
+                    vat,
+                    total,
+                    addToCart,
+                    updateQuantity,
+                    removeFromCart,
+                    clearCart,
+                    processPayment,
+                    formatCurrency,
+                    t
+                };
+            }
+        };
+
+        const Sales = {
+            template: `
+                <div class="p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                        <h2 class="text-2xl font-bold">{{ t('sales') }}</h2>
+                        <div class="flex gap-2">
+                            <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                <i class="fas fa-plus mr-2"></i>{{ t('newSale') }}
+                            </button>
+                            <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                                <i class="fas fa-download mr-2"></i>{{ t('export') }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Sales Stats -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Today's Sales</p>
+                                    <p class="text-2xl font-bold text-green-600">{{ formatCurrency(todaysSales) }}</p>
+                                </div>
+                                <i class="fas fa-cash-register text-3xl text-green-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Orders Today</p>
+                                    <p class="text-2xl font-bold text-blue-600">{{ todaysOrders }}</p>
+                                </div>
+                                <i class="fas fa-shopping-cart text-3xl text-blue-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Pending Payments</p>
+                                    <p class="text-2xl font-bold text-yellow-600">{{ formatCurrency(pendingPayments) }}</p>
+                                </div>
+                                <i class="fas fa-hourglass-half text-3xl text-yellow-600"></i>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600">Average Order</p>
+                                    <p class="text-2xl font-bold text-purple-600">{{ formatCurrency(averageOrder) }}</p>
+                                </div>
+                                <i class="fas fa-chart-line text-3xl text-purple-600"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Sales -->
+                    <div class="bg-white rounded-lg shadow-md">
+                        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                            <h3 class="text-lg font-semibold">Recent Sales</h3>
+                            <div class="flex space-x-2">
+                                <button class="px-3 py-1 text-sm bg-gray-100 rounded-lg hover:bg-gray-200">Today</button>
+                                <button class="px-3 py-1 text-sm bg-gray-100 rounded-lg hover:bg-gray-200">This Week</button>
+                                <button class="px-3 py-1 text-sm bg-gray-100 rounded-lg hover:bg-gray-200">This Month</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Invoice</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('customerName') }}</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{{ t('totalAmount') }}</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr v-for="sale in store.sales" :key="sale.id" class="hover:bg-gray-50">
+                                        <td class="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{{ sale.id }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ sale.customer }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ formatCurrency(sale.amount) }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">{{ sale.date }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span :class="sale.status === 'Paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'" 
+                                                  class="px-2 py-1 text-xs font-medium rounded-full">
+                                                {{ sale.status }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                            <button class="text-primary hover:text-primary-dark mr-2">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="text-gray-600 hover:text-gray-900 mr-2">
+                                                <i class="fas fa-print"></i>
+                                            </button>
+                                            <button class="text-gray-600 hover:text-gray-900">
+                                                <i class="fas fa-download"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `,
+            setup() {
+                const todaysSales = computed(() => {
+                    return store.sales.filter(sale => sale.date === '2025-09-18')
+                                     .reduce((sum, sale) => sum + sale.amount, 0);
+                });
+
+                const todaysOrders = computed(() => {
+                    return store.sales.filter(sale => sale.date === '2025-09-18').length;
+                });
+
+                const pendingPayments = computed(() => {
+                    return store.sales.filter(sale => sale.status === 'Pending')
+                                     .reduce((sum, sale) => sum + sale.amount, 0);
+                });
+
+                const averageOrder = computed(() => {
+                    const total = store.sales.reduce((sum, sale) => sum + sale.amount, 0);
+                    return store.sales.length > 0 ? total / store.sales.length : 0;
+                });
+
+                const formatCurrency = (amount) => {
+                    return new Intl.NumberFormat('ar-SA', {
+                        style: 'currency',
+                        currency: 'SAR'
+                    }).format(amount);
+                };
+
+                return {
+                    store,
+                    todaysSales,
+                    todaysOrders,
+                    pendingPayments,
+                    averageOrder,
+                    formatCurrency,
+                    t
+                };
+            }
+        };
+
+        const Reports = {
+            template: `
+                <div class="p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                        <h2 class="text-2xl font-bold">{{ t('reports') }}</h2>
+                        <div class="flex gap-2">
+                            <select v-model="selectedPeriod" class="px-3 py-2 border border-gray-300 rounded-lg">
+                                <option value="thisMonth">This Month</option>
+                                <option value="lastMonth">Last Month</option>
+                                <option value="thisQuarter">This Quarter</option>
+                                <option value="thisYear">This Year</option>
+                            </select>
+                            <button v-if="selectedReport" @click="exportReport" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                                <i class="fas fa-download mr-2"></i>Export PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Report Categories (Show only if no report is selected) -->
+                    <div v-if="!selectedReport" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                        <div v-for="reportType in reportTypes" :key="reportType.key" 
+                             @click="generateReport(reportType.key)"
+                             class="bg-white rounded-lg shadow-md p-6 cursor-pointer hover:shadow-lg transition-shadow">
+                            <div class="flex items-center mb-4">
+                                <i :class="reportType.icon" class="text-2xl mr-3" :style="{color: reportType.color}"></i>
+                                <h3 class="text-lg font-semibold">{{ reportType.title }}</h3>
+                            </div>
+                            <p class="text-gray-600 text-sm mb-4">{{ reportType.description }}</p>
+                            <button class="w-full px-4 py-2 rounded-lg hover:bg-opacity-80 text-white"
+                                    :style="{backgroundColor: reportType.color}">
+                                Generate Report
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Report Content -->
+                    <div v-if="selectedReport">
+                        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-xl font-bold">{{ getReportTitle(selectedReport) }}</h3>
+                                <button @click="selectedReport = null" class="text-gray-500 hover:text-gray-700">
+                                    <i class="fas fa-times"></i> Close Report
+                                </button>
+                            </div>
+                            
+                            <!-- Production Report -->
+                            <div v-if="selectedReport === 'production'">
+                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                                    <div class="bg-blue-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-blue-600">45,230 kg</div>
+                                        <div class="text-sm text-gray-600">Total Production</div>
+                                    </div>
+                                    <div class="bg-green-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-green-600">87.5%</div>
+                                        <div class="text-sm text-gray-600">Average Yield</div>
+                                    </div>
+                                    <div class="bg-red-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-red-600">5,650 kg</div>
+                                        <div class="text-sm text-gray-600">Waste Generated</div>
+                                    </div>
+                                    <div class="bg-purple-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-purple-600">94.2%</div>
+                                        <div class="text-sm text-gray-600">Efficiency Rate</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="overflow-x-auto">
+                                    <table class="w-full divide-y divide-gray-200">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date Variety</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Input (kg)</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Premium Output</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Grade A Output</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Grade B Output</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Waste (%)</th>
+                                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Yield (%)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="bg-white divide-y divide-gray-200">
+                                            <tr v-for="item in productionData" :key="item.variety">
+                                                <td class="px-4 py-4 whitespace-nowrap font-medium">{{ item.variety }}</td>
+                                                <td class="px-4 py-4 whitespace-nowrap">{{ item.input }}</td>
+                                                <td class="px-4 py-4 whitespace-nowrap">{{ item.premium }}</td>
+                                                <td class="px-4 py-4 whitespace-nowrap">{{ item.gradeA }}</td>
+                                                <td class="px-4 py-4 whitespace-nowrap">{{ item.gradeB }}</td>
+                                                <td class="px-4 py-4 whitespace-nowrap text-red-600">{{ item.waste }}%</td>
+                                                <td class="px-4 py-4 whitespace-nowrap text-green-600 font-semibold">{{ item.yield }}%</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Inventory Report -->
+                            <div v-if="selectedReport === 'inventory'">
+                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                                    <div class="bg-blue-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-blue-600">{{ formatCurrency(485600) }}</div>
+                                        <div class="text-sm text-gray-600">Total Value</div>
+                                    </div>
+                                    <div class="bg-yellow-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-yellow-600">15</div>
+                                        <div class="text-sm text-gray-600">Expiring Soon</div>
+                                    </div>
+                                    <div class="bg-green-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-green-600">234</div>
+                                        <div class="text-sm text-gray-600">Active Batches</div>
+                                    </div>
+                                    <div class="bg-red-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-red-600">3</div>
+                                        <div class="text-sm text-gray-600">Expired Items</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    <div>
+                                        <h4 class="font-semibold mb-3">Inventory by Warehouse</h4>
+                                        <div class="space-y-3">
+                                            <div v-for="wh in inventoryByWarehouse" :key="wh.name" class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                                <span>{{ wh.name }}</span>
+                                                <div class="text-right">
+                                                    <div class="font-semibold">{{ wh.items }} items</div>
+                                                    <div class="text-sm text-gray-600">{{ formatCurrency(wh.value) }}</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold mb-3">Top Value Items</h4>
+                                        <div class="space-y-3">
+                                            <div v-for="item in topValueItems" :key="item.name" class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                                <div>
+                                                    <div class="font-medium">{{ item.name }}</div>
+                                                    <div class="text-sm text-gray-600">{{ item.batch }}</div>
+                                                </div>
+                                                <div class="text-right font-semibold">{{ formatCurrency(item.value) }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Quality Report -->
+                            <div v-if="selectedReport === 'quality'">
+                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                                    <div class="bg-green-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-green-600">94.5%</div>
+                                        <div class="text-sm text-gray-600">Overall Pass Rate</div>
+                                    </div>
+                                    <div class="bg-blue-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-blue-600">156</div>
+                                        <div class="text-sm text-gray-600">Tests Performed</div>
+                                    </div>
+                                    <div class="bg-red-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-red-600">8</div>
+                                        <div class="text-sm text-gray-600">Failed Tests</div>
+                                    </div>
+                                    <div class="bg-yellow-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-yellow-600">2.3 hrs</div>
+                                        <div class="text-sm text-gray-600">Avg Test Time</div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    <div>
+                                        <h4 class="font-semibold mb-3">Test Results by Type</h4>
+                                        <div class="space-y-3">
+                                            <div v-for="test in qualityTestResults" :key="test.type" class="p-3 bg-gray-50 rounded">
+                                                <div class="flex justify-between items-center mb-2">
+                                                    <span class="font-medium">{{ test.type }}</span>
+                                                    <span :class="test.passRate >= 95 ? 'text-green-600' : test.passRate >= 85 ? 'text-yellow-600' : 'text-red-600'"
+                                                          class="font-semibold">{{ test.passRate }}%</span>
+                                                </div>
+                                                <div class="text-sm text-gray-600">{{ test.total }} tests performed</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold mb-3">Recent Failed Tests</h4>
+                                        <div class="space-y-3">
+                                            <div v-for="fail in recentFailures" :key="fail.id" class="p-3 bg-red-50 rounded border-l-4 border-red-500">
+                                                <div class="font-medium">{{ fail.batch }}</div>
+                                                <div class="text-sm text-gray-600">{{ fail.test }} - {{ fail.reason }}</div>
+                                                <div class="text-xs text-gray-500">{{ fail.date }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Financial Report -->
+                            <div v-if="selectedReport === 'financial'">
+                                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                                    <div class="bg-green-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-green-600">{{ formatCurrency(1845000) }}</div>
+                                        <div class="text-sm text-gray-600">Total Revenue</div>
+                                    </div>
+                                    <div class="bg-blue-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-blue-600">{{ formatCurrency(1234000) }}</div>
+                                        <div class="text-sm text-gray-600">Total Costs</div>
+                                    </div>
+                                    <div class="bg-purple-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-purple-600">{{ formatCurrency(611000) }}</div>
+                                        <div class="text-sm text-gray-600">Gross Profit</div>
+                                    </div>
+                                    <div class="bg-yellow-50 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-yellow-600">33.1%</div>
+                                        <div class="text-sm text-gray-600">Profit Margin</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    <div>
+                                        <h4 class="font-semibold mb-3">Revenue Breakdown</h4>
+                                        <div class="space-y-3">
+                                            <div v-for="rev in revenueBreakdown" :key="rev.source" class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                                <span>{{ rev.source }}</span>
+                                                <div class="text-right">
+                                                    <div class="font-semibold">{{ formatCurrency(rev.amount) }}</div>
+                                                    <div class="text-sm text-gray-600">{{ rev.percentage }}%</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold mb-3">Cost Breakdown</h4>
+                                        <div class="space-y-3">
+                                            <div v-for="cost in costBreakdown" :key="cost.category" class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                                <span>{{ cost.category }}</span>
+                                                <div class="text-right">
+                                                    <div class="font-semibold">{{ formatCurrency(cost.amount) }}</div>
+                                                    <div class="text-sm text-gray-600">{{ cost.percentage }}%</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Key Metrics Dashboard (Show only if no report is selected) -->
+                    <div v-if="!selectedReport" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-lg font-semibold mb-4">Production Yield Trends</h3>
+                            <div class="h-64 bg-gray-100 rounded flex items-center justify-center">
+                                <div class="text-center">
+                                    <i class="fas fa-chart-area text-4xl text-gray-400 mb-2"></i>
+                                    <p class="text-gray-500">Yield Chart</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-lg font-semibold mb-4">Monthly Performance</h3>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                    <span>Total Production</span>
+                                    <span class="font-bold text-primary">45,230 kg</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                    <span>Average Yield</span>
+                                    <span class="font-bold text-green-600">87.5%</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                    <span>Quality Pass Rate</span>
+                                    <span class="font-bold text-blue-600">94.2%</span>
+                                </div>
+                                <div class="flex justify-between items-center p-3 bg-gray-50 rounded">
+                                    <span>Revenue</span>
+                                    <span class="font-bold text-purple-600">{{ formatCurrency(1845000) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            setup() {
+                const selectedReport = ref(null);
+                const selectedPeriod = ref('thisMonth');
+                
+                const reportTypes = [
+                    { key: 'production', title: 'Production Report', icon: 'fas fa-chart-line', color: '#3b82f6', description: 'Yield ratios, waste analysis, and efficiency metrics' },
+                    { key: 'inventory', title: 'Inventory Report', icon: 'fas fa-boxes', color: '#10b981', description: 'Stock levels, aging analysis, and expiry tracking' },
+                    { key: 'quality', title: 'Quality Report', icon: 'fas fa-check-circle', color: '#8b5cf6', description: 'Test results, pass rates, and compliance metrics' },
+                    { key: 'financial', title: 'Financial Report', icon: 'fas fa-dollar-sign', color: '#f59e0b', description: 'Revenue, costs, and profitability analysis' },
+                    { key: 'customer', title: 'Customer Report', icon: 'fas fa-users', color: '#ef4444', description: 'Sales by customer, toll processing analysis' },
+                    { key: 'traceability', title: 'Traceability Report', icon: 'fas fa-route', color: '#6366f1', description: 'Batch tracking from supplier to customer' }
+                ];
+
+                // Sample data for different reports
+                const productionData = [
+                    { variety: 'Medjool', input: 12500, premium: 8750, gradeA: 2500, gradeB: 875, waste: 12, yield: 88 },
+                    { variety: 'Ajwa', input: 8500, premium: 6800, gradeA: 1190, gradeB: 340, waste: 14, yield: 86 },
+                    { variety: 'Zahidi', input: 15200, premium: 9120, gradeA: 4560, gradeB: 1216, waste: 10, yield: 90 },
+                    { variety: 'Deglet Nour', input: 9030, premium: 6321, gradeA: 1806, gradeB: 542, waste: 13, yield: 87 }
+                ];
+
+                const inventoryByWarehouse = [
+                    { name: 'Finished Goods', items: 45, value: 245800 },
+                    { name: 'Raw Materials', items: 23, value: 128400 },
+                    { name: 'Packaging', items: 156, value: 45200 },
+                    { name: 'Processing WIP', items: 12, value: 66200 }
+                ];
+
+                const topValueItems = [
+                    { name: 'Ajwa Dates Premium', batch: 'AJW-2025-003', value: 62300 },
+                    { name: 'Medjool Dates Grade A', batch: 'MDJ-2025-001', value: 45000 },
+                    { name: 'Zahidi Mixed Grades', batch: 'ZHD-2025-008', value: 32800 }
+                ];
+
+                const qualityTestResults = [
+                    { type: 'Moisture Test', total: 58, passRate: 96.5 },
+                    { type: 'Infestation Check', total: 62, passRate: 93.5 },
+                    { type: 'Impurities Test', total: 36, passRate: 91.7 }
+                ];
+
+                const recentFailures = [
+                    { id: 1, batch: 'RAW-2025-045', test: 'Impurities', reason: 'Exceeded 2% limit', date: '2025-09-18' },
+                    { id: 2, batch: 'MDJ-2025-012', test: 'Moisture', reason: 'Too high at 22%', date: '2025-09-17' },
+                    { id: 3, batch: 'AJW-2025-007', test: 'Infestation', reason: 'Pest presence detected', date: '2025-09-16' }
+                ];
+
+                const revenueBreakdown = [
+                    { source: 'Direct Sales', amount: 1245000, percentage: 67.5 },
+                    { source: 'Toll Processing', amount: 456000, percentage: 24.7 },
+                    { source: 'Online Sales', amount: 144000, percentage: 7.8 }
+                ];
+
+                const costBreakdown = [
+                    { category: 'Raw Materials', amount: 623400, percentage: 50.5 },
+                    { category: 'Labor', amount: 296160, percentage: 24.0 },
+                    { category: 'Utilities', amount: 148320, percentage: 12.0 },
+                    { category: 'Packaging', amount: 111060, percentage: 9.0 },
+                    { category: 'Other', amount: 55530, percentage: 4.5 }
+                ];
+
+                const generateReport = (reportType) => {
+                    selectedReport.value = reportType;
+                };
+
+                const getReportTitle = (reportType) => {
+                    const report = reportTypes.find(r => r.key === reportType);
+                    return report ? report.title : '';
+                };
+
+                const exportReport = () => {
+                    alert(`Exporting ${getReportTitle(selectedReport.value)} as PDF...`);
+                };
+
+                const formatCurrency = (amount) => {
+                    return new Intl.NumberFormat('ar-SA', {
+                        style: 'currency',
+                        currency: 'SAR'
+                    }).format(amount);
+                };
+
+                return {
+                    selectedReport,
+                    selectedPeriod,
+                    reportTypes,
+                    productionData,
+                    inventoryByWarehouse,
+                    topValueItems,
+                    qualityTestResults,
+                    recentFailures,
+                    revenueBreakdown,
+                    costBreakdown,
+                    generateReport,
+                    getReportTitle,
+                    exportReport,
+                    formatCurrency,
+                    t
+                };
+            }
+        };
+
+        const Settings = {
+            template: `
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold mb-6">{{ t('settings') }}</h2>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Settings Menu -->
+                        <div class="lg:col-span-1">
+                            <div class="bg-white rounded-lg shadow-md p-4">
+                                <nav class="space-y-2">
+                                    <button v-for="section in settingsSections" :key="section.key"
+                                        @click="activeSection = section.key"
+                                        :class="{'bg-primary text-white': activeSection === section.key, 'text-gray-600 hover:bg-gray-100': activeSection !== section.key}"
+                                        class="w-full text-left px-4 py-2 rounded-lg transition-colors">
+                                        <i :class="section.icon" class="mr-2"></i>
+                                        {{ section.name }}
+                                    </button>
+                                </nav>
+                            </div>
+                        </div>
+
+                        <!-- Settings Content -->
+                        <div class="lg:col-span-2">
+                            <div class="bg-white rounded-lg shadow-md p-6">
+                                <!-- General Settings -->
+                                <div v-if="activeSection === 'general'">
+                                    <h3 class="text-lg font-semibold mb-4">General Settings</h3>
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Company Name</label>
+                                            <input type="text" value="Al-Rashid Date Factory" 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Default Language</label>
+                                            <select class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                                <option>English</option>
+                                                <option>العربية</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Timezone</label>
+                                            <select class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                                <option>Asia/Riyadh (GMT+3)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- User Management -->
+                                <div v-if="activeSection === 'users'">
+                                    <h3 class="text-lg font-semibold mb-4">User Management</h3>
+                                    <div class="space-y-4">
+                                        <button class="px-4 py-2 bg-primary text-white rounded-lg">Add New User</button>
+                                        <div class="border rounded-lg overflow-hidden">
+                                            <table class="w-full">
+                                                <thead class="bg-gray-50">
+                                                    <tr>
+                                                        <th class="px-4 py-2 text-left">Name</th>
+                                                        <th class="px-4 py-2 text-left">Role</th>
+                                                        <th class="px-4 py-2 text-left">Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr class="border-t">
+                                                        <td class="px-4 py-2">Ahmed Al-Rashid</td>
+                                                        <td class="px-4 py-2">Factory Manager</td>
+                                                        <td class="px-4 py-2">
+                                                            <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Active</span>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Warehouses -->
+                                <div v-if="activeSection === 'warehouses'">
+                                    <h3 class="text-lg font-semibold mb-4">Warehouse Configuration</h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div v-for="warehouse in warehouses" :key="warehouse.code"
+                                             class="border rounded-lg p-4">
+                                            <h4 class="font-medium">{{ warehouse.name }}</h4>
+                                            <p class="text-sm text-gray-600">{{ warehouse.code }}</p>
+                                            <p class="text-sm text-gray-600">{{ warehouse.description }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Quality Parameters -->
+                                <div v-if="activeSection === 'quality'">
+                                    <h3 class="text-lg font-semibold mb-4">Quality Control Parameters</h3>
+                                    <div class="space-y-4">
+                                        <div class="border rounded-lg p-4">
+                                            <h4 class="font-medium mb-2">Moisture Content</h4>
+                                            <div class="grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <label class="block text-sm">Min %</label>
+                                                    <input type="number" value="15" class="w-full px-2 py-1 border rounded">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-sm">Max %</label>
+                                                    <input type="number" value="20" class="w-full px-2 py-1 border rounded">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="border rounded-lg p-4">
+                                            <h4 class="font-medium mb-2">Impurities</h4>
+                                            <div>
+                                                <label class="block text-sm">Max Allowed %</label>
+                                                <input type="number" value="2" class="w-full px-2 py-1 border rounded">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Tax Settings -->
+                                <div v-if="activeSection === 'tax'">
+                                    <h3 class="text-lg font-semibold mb-4">Tax Configuration</h3>
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">VAT Rate %</label>
+                                            <input type="number" value="15" 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium mb-2">Tax Registration Number</label>
+                                            <input type="text" value="300012345600003" 
+                                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mt-6 flex justify-end">
+                                    <button class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-opacity-90">
+                                        {{ t('save') }} Changes
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            setup() {
+                const activeSection = ref('general');
+                
+                const settingsSections = [
+                    { key: 'general', name: 'General', icon: 'fas fa-cog' },
+                    { key: 'users', name: 'Users', icon: 'fas fa-users' },
+                    { key: 'warehouses', name: 'Warehouses', icon: 'fas fa-warehouse' },
+                    { key: 'quality', name: 'Quality', icon: 'fas fa-check-circle' },
+                    { key: 'tax', name: 'Tax Settings', icon: 'fas fa-receipt' }
+                ];
+
+                const warehouses = [
+                    { code: 'WH-Raw-Receiving', name: 'Raw Material Receiving', description: 'Incoming raw dates storage' },
+                    { code: 'WH-Processing', name: 'Processing WIP', description: 'Work in progress during sorting' },
+                    { code: 'WH-Packaging', name: 'Packaging Materials', description: 'Boxes, labels, wrapping materials' },
+                    { code: 'WH-FG', name: 'Finished Goods', description: 'Ready for sale products' },
+                    { code: 'WH-Rejections', name: 'Rejections/Waste', description: 'Rejected and waste materials' },
+                    { code: 'WH-Consignment', name: 'Consignment', description: 'Customer-owned materials' }
+                ];
+
+                return {
+                    activeSection,
+                    settingsSections,
+                    warehouses,
+                    t
+                };
+            }
+        };
+
+        // Router setup
+        const routes = [
+            { path: '/', component: Dashboard },
+            { path: '/receiving', component: Receiving },
+            { path: '/manufacturing', component: Manufacturing },
+            { path: '/inventory', component: Inventory },
+            { path: '/quality', component: Quality },
+            { path: '/sales', component: Sales },
+            { path: '/pos', component: POS },
+            { path: '/reports', component: Reports },
+            { path: '/settings', component: Settings }
+        ];
+
+        const router = createRouter({
+            history: createWebHashHistory(),
+            routes
+        });
+
+        // Main App
+        const App = {
+            components: {
+                Sidebar,
+                Header
+            },
+            template: `
+                <div :dir="store.language === 'ar' ? 'rtl' : 'ltr'" :class="{'rtl': store.language === 'ar'}">
+                    <Sidebar :sidebarOpen="sidebarOpen" />
+                    <Header :sidebarOpen="sidebarOpen" :toggleSidebar="toggleSidebar" :toggleLanguage="toggleLanguage" />
+                    <main class="transition-all duration-300" :style="{'margin-left': sidebarOpen ? '256px' : '0px', 'padding-top': '64px'}">
+                        <router-view />
+                    </main>
+                </div>
+            `,
+            setup() {
+                const sidebarOpen = ref(true);
+
+                const toggleSidebar = () => {
+                    sidebarOpen.value = !sidebarOpen.value;
+                };
+
+                const toggleLanguage = () => {
+                    store.language = store.language === 'en' ? 'ar' : 'en';
+                    document.dir = store.language === 'ar' ? 'rtl' : 'ltr';
+                };
+
+                // Auto-hide sidebar on mobile
+                onMounted(() => {
+                    const handleResize = () => {
+                        if (window.innerWidth < 1024) {
+                            sidebarOpen.value = false;
+                        } else {
+                            sidebarOpen.value = true;
+                        }
+                    };
+
+                    handleResize();
+                    window.addEventListener('resize', handleResize);
+                });
+
+                return {
+                    store,
+                    sidebarOpen,
+                    toggleSidebar,
+                    toggleLanguage
+                };
+            }
+        };
+
+                // Create and mount app
+                updateStatus('Starting DFMS...');
+                createApp(App).use(router).mount('#app');
+                console.log('App mounted successfully!');
+                
+            } catch (error) {
+                console.error('Error initializing app:', error);
+                updateStatus('Error occurred');
+                document.getElementById('app').innerHTML = `
+                    <div class="fallback-container">
+                        <div class="fallback-card">
+                            <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #ef4444; margin-bottom: 16px;"></i>
+                            <h2 style="font-size: 1.25rem; font-weight: bold; color: #dc2626; margin-bottom: 8px;">Loading Error</h2>
+                            <p style="color: #6b7280; margin-bottom: 16px;">Unable to load the application. This might be due to network restrictions.</p>
+                            <button onclick="location.reload()" style="padding: 8px 16px; background-color: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer;">
+                                Retry
+                            </button>
+                            <div style="margin-top: 16px; font-size: 0.875rem; color: #9ca3af;">
+                                Error: ${error.message || 'Unknown error'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Start initialization after DOM is ready
+        updateStatus('DOM loading...');
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeApp);
+        } else {
+            initializeApp();
+        }
+    </script>
+</body>
+</html>
